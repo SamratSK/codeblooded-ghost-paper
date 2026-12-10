@@ -1,6 +1,7 @@
 # environments and caches
 .venv/
 __pycache__/
+.pytest_cache/
 
 # secrets and local keys
 .demo-key

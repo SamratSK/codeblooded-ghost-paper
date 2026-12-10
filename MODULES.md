@@ -6,6 +6,7 @@
 | `attribution` | F6 leak intelligence | Samrat | built |
 | `ledger` | F5 verifiable assignments | Samrat | built |
 | `release` | F2-F4 disclosure, time lock, offline retrieval | Samrat | built |
+| `release/threshold_bls_witness_encryption.py` | Pedersen DKG, Threshold BLS12-381, Witness Encryption, HW-bound dual-PIN, 96B RS(96,64) | Teammate | built |
 | `watermark` | F6 screenshot and photo tracing | Samrat | built |
 | similarity engine, question generator, Shamir | matching, bank, key splitting | Teammate | to be added |
 | `app` | demo flow | Both | mockup only |
