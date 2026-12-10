@@ -16,3 +16,11 @@ papers/data/raw/
 .impeccable/
 run/
 watermark/PLAN.md
+
+# hosted portal
+portal/node_modules/
+portal/.next/
+portal/next-env.d.ts
+portal/*.tsbuildinfo
+portal/.env*
+!portal/.env.example

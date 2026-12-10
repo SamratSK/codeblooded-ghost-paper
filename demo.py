@@ -125,5 +125,6 @@ if __name__ == "__main__":
     args.add_argument("--centres", type=int, default=40)
     args.add_argument("--local-clock", action="store_true", help="skip drand")
     args = args.parse_args()
-    built = (release.DrandLock.DRAND / "bin" / "tlockhelper.exe").exists()
+    bin_dir = release.DrandLock.DRAND / "bin"
+    built = (bin_dir / "drand-local.exe").is_file() and (bin_dir / "tlockhelper.exe").is_file()
     main(args.centres, built and not args.local_clock)

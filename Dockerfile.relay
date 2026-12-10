@@ -1,0 +1,10 @@
+FROM python:3.12-slim
+
+WORKDIR /srv/ghost-paper
+RUN pip install --no-cache-dir gunicorn==27.0.1
+COPY app/relay.py app/relay_client.py ./app/
+RUN mkdir -p /var/lib/ghost-paper
+
+ENV GHOST_PAPER_RELAY_DB=/var/lib/ghost-paper/relay.sqlite3
+EXPOSE 8080
+CMD ["sh", "-c", "umask 077; exec gunicorn --workers 2 --bind 0.0.0.0:${PORT:-8080} 'app.relay:create_app()'"]

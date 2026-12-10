@@ -7,8 +7,8 @@ Every centre gets its own paper. A paper opens only after the exam time **and** 
 3 of 5 trustees. If questions leak, the system works out which papers explain the leak, or says
 that it cannot tell.
 
-> **Status: hackathon prototype.** The core modules run end to end from the command line. The web
-> screens in `app/` are still a mockup with sample values. See [Limits](#limits).
+> **Status: hackathon prototype.** The core modules run end to end from the command line. The hosted
+> portal is in [`portal/`](portal/README.md). See the [build plan](plan.md) and [limits](#limits).
 
 ## Modules
 
@@ -39,6 +39,80 @@ uv sync
 uv run python test_modules.py            # tests
 uv run python demo.py --centres 500      # end to end, about a minute
 ```
+
+Build and verify a frozen question batch from the checked-in bank:
+
+```sh
+mkdir -p run
+uv run python -m papers generate --centres 500 --seed 0 > run/question-batch.json
+uv run python -m papers validate run/question-batch.json
+```
+
+The batch contains the 90 × 31 question-ID matrix, one paper per centre in the release module's
+format, and a certificate. The validator recomputes quotas, setter counts, difficulty spreads,
+pairwise paper overlap, and how many papers can share two questions. The existing multi-variant `demo.py`
+uses its per-paper selector.
+
+### Two-device release demo
+
+The organizer uses public drand Quicknet and your friend unlocks locally. Send the files and
+token through private chat. The two laptops can use different networks.
+
+On the organizer laptop, install [Go](https://go.dev/dl/), build the helper once, and start the app
+with the certified batch:
+
+```sh
+uv run python drand/build.py --helper-only
+uv run python -m app.local organizer --quicknet --batch run/question-batch.json --directory run/quicknet-demo --centres 42
+```
+
+Open `http://127.0.0.1:8765`. Set the delay, encrypt, and select **Download Centre 42 ZIP**. Send it
+to your friend as a document in private chat. It contains the viewer, sealed paper, and their
+private credential. Export one private share per trustee and import their returned files together.
+After the countdown, select **Issue release token**. This checks three distinct trustee shares and
+the drand round. Copy the signed token to your friend's chat.
+
+On the other laptop, extract the ZIP and run this from the extracted folder while online:
+
+```sh
+uv run --locked python -m app.local centre --kit
+```
+
+Open `http://127.0.0.1:8766` and paste the signed token when it arrives. The two files are already
+loaded, so your friend can disconnect from Wi-Fi before opening the paper. To load individual
+files from an existing setup, start the centre page without `--kit`.
+
+### Hosted token delivery
+
+Deploy `Dockerfile.relay` behind HTTPS. Set `GHOST_PAPER_RELAY_KEY` to a random URL-safe secret of
+at least 32 characters. Mount persistent storage at `/var/lib/ghost-paper` and use `/healthz`
+for the platform health check. The image contains the token API and its client.
+
+Set the same `GHOST_PAPER_RELAY_KEY` in the organizer terminal and add
+`--relay-url https://your-relay.example` to the organizer command. Download a fresh centre ZIP.
+It contains a read credential for that centre and release. After you issue the token, the organizer
+publishes it automatically. Your friend can click **Unlock paper** with the token field blank.
+The centre app fetches its signed token and verifies and decrypts locally. Manual pasting still works.
+
+For a rehearsal using the system clock, use `--local-clock` in place of `--quicknet` and choose a
+fresh directory such as `--directory run/rehearsal`. The same three trustee shares are required.
+
+If both laptops are on the same network, add `--share-host` with your laptop's Wi-Fi IPv4 address
+and select the centre for the handoff link:
+
+```sh
+uv run python -m app.local organizer --batch run/question-batch.json --directory run/rehearsal --local-clock --share-host 192.168.1.20 --share-centre 42
+```
+
+Replace `192.168.1.20` with the address shown in your Wi-Fi settings. Send your friend the
+**Centre 42 link** shown in the organizer page. They can download the sealed paper after you
+encrypt it and get the token after you issue it for Centre 42. Provision the centre credential
+privately as before. Trustee shares and organizer controls stay on localhost. Once your friend
+has the paper and token, they can turn Wi-Fi off and use their local unlock page.
+
+To use the private drand network, build both binaries as below and run
+`uv run python drand/network.py` in a separate terminal. Use a fresh release directory and omit
+both clock flags. `python -m release.handoff --help` lists the equivalent CLI commands.
 
 Without drand built, the demo uses a local clock in place of the time lock. For the real time
 lock, install [Go](https://go.dev/dl/) and build once:
@@ -82,4 +156,4 @@ GPU). Set `$env:PYTHONUTF8 = "1"` before `uv sync` on Windows.
   or room. Printed paper is untested.
 
 Not built yet: trustee-committed generation seed, signed package manifest, setter bias flags,
-leak family tree, similarity and watermark integration, and a live web app.
+leak family tree, and similarity and watermark integration.

@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghost Paper</title>
+  <style>
+    :root { color-scheme: light; --ink: #142639; --muted: #506274; --line: #dce4eb; --action: #16334d; --valid: #196a5e; --held: #835915; font: 16px/1.55 system-ui, sans-serif; color: var(--ink); background: #f1f5f8; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    main { width: min(calc(100% - 2rem), 680px); margin: clamp(1rem, 5vw, 3rem) auto; background: #fff; border: 1px solid var(--line); border-radius: .6rem; }
+    header, .body { padding: 1rem clamp(1rem, 4vw, 1.6rem); }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-bottom: 1px solid var(--line); }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 1.05rem; letter-spacing: -.02em; }
+    h2 { font-size: clamp(1.35rem, 4vw, 1.8rem); line-height: 1.2; letter-spacing: -.025em; }
+    .body, .stack { display: grid; gap: .9rem; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .clock { font-size: clamp(2.5rem, 8vw, 4rem); line-height: 1; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+    dl { margin: 0; border-top: 1px solid var(--line); }
+    dl div { display: flex; justify-content: space-between; gap: .6rem; align-items: center; border-bottom: 1px solid var(--line); padding: .45rem 0; }
+    dd { margin: 0; text-align: right; }
+    .ready { color: var(--valid); }
+    .waiting { color: var(--held); }
+    label { display: grid; gap: .3rem; }
+    input, select, textarea, button { font: inherit; }
+    input, select, textarea { min-width: 0; width: 100%; padding: .55rem; border: 1px solid var(--line); border-radius: .35rem; color: var(--ink); background: #fff; }
+    textarea { resize: vertical; }
+    button { justify-self: start; min-height: 44px; padding: .45rem .85rem; border: 1px solid transparent; border-radius: .35rem; background: var(--action); color: #fff; font-weight: 650; cursor: pointer; }
+    button:disabled { color: var(--muted); background: #edf2f6; cursor: default; }
+    :focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
+    .mode { color: var(--held); font-size: .88rem; }
+    .message { font-size: .92rem; color: var(--valid); }
+    .error { color: #9a3341; }
+    .message:empty { display: none; }
+    details { border-top: 1px solid var(--line); padding-top: .55rem; }
+    summary { cursor: pointer; }
+    ul, ol { margin: .35rem 0; padding-left: 1.4rem; }
+    #questions { display: grid; gap: 1rem; }
+    a { color: var(--action); }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>Ghost Paper</h1><span class="muted" id="role"></span></header>
+    <div class="body">
+      <p class="mode" id="mode" hidden></p>
+      <p class="muted" id="handoff" hidden>Same-network handoff · <a id="handoff-link"></a></p>
+      <p class="message" id="message" role="status"></p>
+
+      <form id="prepare" class="stack" hidden>
+        <h2>Prepare exam</h2>
+        <p id="seal-centres" class="muted"></p>
+        <label>Release in seconds
+          <input name="delay" type="number" min="1" max="3600" value="90" required>
+        </label>
+        <button>Encrypt papers</button>
+      </form>
+
+      <section id="release" class="stack" hidden>
+        <h2>Exam release</h2>
+        <div><p id="clock" class="clock"></p><p id="deadline" class="muted"></p></div>
+        <dl>
+          <div><dt>Trustees</dt><dd id="approvals"></dd></div>
+          <div><dt>Time lock</dt><dd id="time-lock"></dd></div>
+        </dl>
+        <div>
+          <ul id="centre-kits"></ul>
+          <p class="muted">Send the ZIP to its centre in private chat. It contains the private credential.</p>
+        </div>
+        <details>
+          <summary>Download paper and credential separately</summary>
+          <ul id="centre-exports"></ul>
+        </details>
+        <details>
+          <summary>Export trustee shares</summary>
+          <ul id="trustee-exports"></ul>
+        </details>
+        <form id="approve" class="stack">
+          <label>Returned trustee shares
+            <input type="file" name="share" accept=".json,application/json" multiple required>
+          </label>
+          <button>Import approvals</button>
+        </form>
+        <form id="issue" class="stack">
+          <label>Centre <select name="centre" id="centres"></select></label>
+          <button>Issue release token</button>
+        </form>
+        <div id="issued" class="stack" hidden>
+          <label id="issued-label">Signed release token<textarea id="issued-token" rows="3" readonly></textarea></label>
+          <button id="copy" type="button">Copy token</button>
+        </div>
+      </section>
+
+      <form id="unlock" class="stack" hidden>
+        <h2>Unlock question paper</h2>
+        <p class="muted" id="unlock-details">This page opens the paper on this device.</p>
+        <div class="stack" id="manual-files">
+          <label>Encrypted paper<input name="package" type="file" accept=".json,application/json" required></label>
+          <label>Centre credential<input name="credential" type="file" accept=".json,application/json" required></label>
+        </div>
+        <label id="release-token-field">Signed release token<textarea name="token" rows="3" spellcheck="false" required></textarea></label>
+        <button>Unlock paper</button>
+      </form>
+
+      <section id="paper" class="stack" hidden>
+        <h2>Question paper</h2>
+        <p class="ready" id="paper-details"></p>
+        <ol id="questions"></ol>
+      </section>
+    </div>
+  </main>
+  <script>
+    const element = id => document.getElementById(id);
+    let release;
+    let tokenIssued = false;
+    let handoff;
+
+    function showMessage(text, error = false) {
+      element('message').textContent = text;
+      element('message').classList.toggle('error', error);
+    }
+
+    async function api(path, data) {
+      const options = data === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) };
+      const response = await fetch('/api/' + path, options);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      return result;
+    }
+
+    async function loadFile(file) {
+      if (!file || file.size > 128 * 1024) throw new Error('Choose a valid Ghost Paper file.');
+      try {
+        return JSON.parse(await file.text());
+      } catch {
+        throw new Error('The selected file is not valid JSON.');
+      }
+    }
+
+    function handleForm(id, action) {
+      element(id).addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const button = form.querySelector('button');
+        button.disabled = true;
+        showMessage('');
+        try {
+          await action(form.elements);
+        } catch (error) {
+          showMessage(error.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
+
+    function updateClock() {
+      if (!release) return;
+      const seconds = Math.max(0, Math.ceil(release.unlock_at - Date.now() / 1000));
+      element('clock').textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+      const gate = element('time-lock');
+      gate.textContent = tokenIssued ? 'Verified' : seconds ? 'Waiting for release' : 'Ready to check';
+      gate.className = tokenIssued ? 'ready' : 'waiting';
+    }
+
+    function download(label, filename) {
+      const link = document.createElement('a');
+      link.textContent = label;
+      link.href = '/exports/' + filename;
+      link.download = filename;
+      const item = document.createElement('li');
+      item.append(link);
+      return item;
+    }
+
+    function showRelease(value) {
+      release = value;
+      element('prepare').hidden = true;
+      element('release').hidden = false;
+      const approval = element('approvals');
+      approval.textContent = release.approved.length + ' of 5 approved';
+      approval.className = release.approved.length >= release.required ? 'ready' : 'waiting';
+      element('deadline').textContent = new Date(release.unlock_at * 1000).toLocaleTimeString() + ' · Paper round ' + release.round;
+      const select = element('centres');
+      const previous = select.value;
+      select.replaceChildren(...release.centres.map(centre => new Option('Centre ' + centre, centre)));
+      if (release.centres.includes(Number(previous))) select.value = previous;
+      element('centre-kits').replaceChildren(...release.centres.map(centre => {
+        const prefix = 'centre-' + String(centre).padStart(3, '0');
+        return download('Download Centre ' + centre + ' ZIP', prefix + '.kit.zip');
+      }));
+      element('centre-exports').replaceChildren(...release.centres.flatMap(centre => {
+        const prefix = 'centre-' + String(centre).padStart(3, '0');
+        return [download('Centre ' + centre + ' encrypted paper', prefix + '.package.json'),
+          download('Centre ' + centre + ' private credential', prefix + '.credential.json')];
+      }));
+      element('trustee-exports').replaceChildren(...[1, 2, 3, 4, 5].map(index => download('Trustee ' + index + ' private share', 'trustee-' + index + '.json')));
+      updateClock();
+    }
+
+    handleForm('prepare', async fields => {
+      const result = await api('seal', { delay: Number(fields.delay.value) });
+      showRelease(result);
+      showMessage('Papers encrypted. Download the ZIP for each centre.');
+    });
+    handleForm('approve', async fields => {
+      const files = Array.from(fields.share.files);
+      if (files.length > 5) throw new Error('Choose up to five trustee shares.');
+      const shares = await Promise.all(files.map(loadFile));
+      for (const share of shares) {
+        const result = await api('approve', { share });
+        showRelease(result.release);
+      }
+      showMessage(release.approved.length + ' trustee approvals on record.');
+      fields.share.value = '';
+    });
+    handleForm('issue', async fields => {
+      const centre = Number(fields.centre.value);
+      const result = await api('token', { centre });
+      tokenIssued = true;
+      updateClock();
+      element('issued-label').firstChild.textContent = 'Signed release token for centre ' + centre;
+      element('issued-token').value = result.token;
+      element('issued').hidden = false;
+      if (result.relay_published) showMessage('Token published. Centre ' + centre + ' can unlock from its kit.');
+      else if (result.relay_error) showMessage(result.relay_error + ' Retry or copy the token to send manually.', true);
+      else if (handoff?.centre === centre) showMessage('Token is also available on the centre handoff link.');
+      else showMessage('Send this token to Centre ' + centre + ' in private chat.');
+    });
+    element('copy').addEventListener('click', async () => {
+      const field = element('issued-token');
+      field.select();
+      try {
+        await navigator.clipboard.writeText(field.value);
+        showMessage('Release token copied.');
+      } catch {
+        showMessage('Token selected. Copy it with your keyboard.');
+      }
+    });
+    handleForm('unlock', async fields => {
+      const data = { token: fields.token.value.trim() };
+      if (!fields.package.disabled) {
+        data.package = await loadFile(fields.package.files[0]);
+        data.credential = await loadFile(fields.credential.files[0]);
+      }
+      const result = await api('unlock', data);
+      element('paper-details').textContent = 'Centre ' + result.centre + ' · Round ' + result.round + ' · Verified on this device';
+      const questions = result.paper.questions.map(question => {
+        const item = document.createElement('li');
+        const text = document.createElement('p');
+        text.textContent = question.text;
+        const options = document.createElement('ol');
+        options.type = 'A';
+        for (const option of question.options) {
+          const choice = document.createElement('li');
+          choice.textContent = option;
+          options.append(choice);
+        }
+        item.append(text, options);
+        return item;
+      });
+      element('questions').replaceChildren(...questions);
+      element('unlock').reset();
+      element('unlock').hidden = true;
+      element('paper').hidden = false;
+    });
+
+    api('status').then(status => {
+      if (status.role === 'centre') {
+        element('role').textContent = 'Centre';
+        const unlock = element('unlock');
+        if (status.loaded_centre !== undefined) {
+          element('unlock-details').textContent = 'Centre ' + status.loaded_centre + ' paper loaded';
+          element('manual-files').hidden = true;
+          unlock.elements.package.disabled = true;
+          unlock.elements.credential.disabled = true;
+        }
+        if (status.relay_enabled) {
+          unlock.elements.token.required = false;
+          unlock.elements.token.placeholder = 'Leave blank to fetch from the release server';
+          element('release-token-field').firstChild.textContent = 'Signed release token (optional)';
+        }
+        unlock.hidden = false;
+        return;
+      }
+      element('role').textContent = 'Organizer';
+      handoff = status.handoff;
+      if (handoff) {
+        const link = element('handoff-link');
+        link.textContent = 'Centre ' + handoff.centre + ' link';
+        link.href = handoff.url;
+        element('handoff').hidden = false;
+      }
+      const clockModes = {
+        'local-clock-demo': 'Local clock rehearsal',
+        'drand-quicknet': 'Public drand Quicknet',
+        drand: 'Private drand network'
+      };
+      element('mode').textContent = clockModes[status.release?.mode || status.mode];
+      element('mode').hidden = false;
+      if (status.release) showRelease(status.release);
+      else {
+        element('seal-centres').textContent = 'Centres ' + status.centres.join(', ');
+        element('prepare').hidden = false;
+      }
+      setInterval(updateClock, 250);
+    }).catch(error => showMessage(error.message, true));
+  </script>
+</body>
+</html>

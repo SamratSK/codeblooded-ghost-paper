@@ -4,7 +4,7 @@ master secret = AES(trustee secret), then time-locked to T.
 Opening it needs BOTH the time (T has passed) and 3 trustee shares.
 The centre then also needs its own credential. Token: 130 bytes.
 
-Time lock: DrandLock uses tlock on our own drand network (drand/network.py).
+Time lock: DrandLock uses tlock on public Quicknet or our own drand network.
 LocalClock is a stand-in for tests, trusted not to open early.
 """
 import json
@@ -68,9 +68,15 @@ class LocalClock:
 
 
 class DrandLock:
-    """tlock on our own drand network. Nobody holds the key before the round is signed."""
+    """Time-lock data to a round on a pinned drand chain."""
 
     DRAND = Path(__file__).resolve().parent.parent / "drand"
+    QUICKNET_CHAIN = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
+    QUICKNET_RELAYS = ("https://api.drand.sh", "https://api2.drand.sh")
+
+    @classmethod
+    def quicknet(cls):
+        return cls(nodes=cls.QUICKNET_RELAYS, chain=cls.QUICKNET_CHAIN)
 
     def __init__(self, nodes=("127.0.0.1:8201", "127.0.0.1:8202", "127.0.0.1:8203"), chain=None):
         # the chain hash is pinned at setup, so an impostor node cannot swap in its own key
@@ -93,6 +99,8 @@ class DrandLock:
         return self._run("lock", data, "-time", str(t))
 
     def unlock(self, blob: bytes, t: int) -> bytes:
+        if time.time() < t:
+            raise TooEarly("release time has not arrived")
         return self._run("unlock", blob)    # the round is written inside the locked data
 
 

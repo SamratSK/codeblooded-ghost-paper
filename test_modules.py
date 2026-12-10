@@ -132,7 +132,8 @@ def test_release():
 
 def test_release_on_drand():
     """Needs the drand network binaries; starts the nodes itself."""
-    if not (release.DrandLock.DRAND / "bin" / "tlockhelper.exe").exists():
+    bin_dir = release.DrandLock.DRAND / "bin"
+    if not ((bin_dir / "drand-local.exe").is_file() and (bin_dir / "tlockhelper.exe").is_file()):
         return print("SKIP drand not built")
     sys.path.insert(0, str(release.DrandLock.DRAND))
     import network

@@ -1,8 +1,9 @@
-// tlockhelper locks bytes to a future round of OUR OWN drand network and opens them later.
+// tlockhelper locks bytes to a future drand round, on local nodes or public Quicknet.
 //
 //	tlockhelper info   -node 127.0.0.1:8201
 //	tlockhelper lock   -node ... -chain HASH -time UNIX  < secret  > locked
 //	tlockhelper unlock -node ... -chain HASH             < locked  > secret
+//	tlockhelper lock   -node https://api.drand.sh -chain QUICKNET_HASH -time UNIX
 //
 // Exit code 3 means "too early".
 package main
@@ -17,15 +18,20 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/drand/drand/v2/crypto"
 	pb "github.com/drand/drand/v2/protobuf/drand"
 	"github.com/drand/kyber"
 	"github.com/drand/tlock"
+	drandhttp "github.com/drand/tlock/networks/http"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
+
+const quicknetHash = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
+const quicknetPeriod = 3
 
 type network struct {
 	client pb.PublicClient
@@ -98,20 +104,34 @@ func run() error {
 		return errors.New("usage: tlockhelper info|lock|unlock")
 	}
 	flags := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
-	node := flags.String("node", "127.0.0.1:8201", "drand node address")
+	node := flags.String("node", "127.0.0.1:8201", "local drand node address or Quicknet HTTPS relay")
 	chain := flags.String("chain", "", "expected chain hash")
 	when := flags.Int64("time", 0, "unix time to open at (lock)")
 	flags.Parse(os.Args[2:])
 
-	n, err := connect(*node, *chain)
-	if err != nil {
-		return err
-	}
-	if os.Args[1] == "info" {
-		return json.NewEncoder(os.Stdout).Encode(map[string]any{
-			"chain": n.ChainHash(), "scheme": n.info.SchemeID, "period": n.info.Period,
-			"genesis": n.info.GenesisTime, "round": n.Current(time.Now()),
-		})
+	var beacon tlock.Network
+	var period int64
+	if strings.HasPrefix(*node, "https://") {
+		if *chain != quicknetHash || os.Args[1] == "info" {
+			return errors.New("HTTPS mode supports Quicknet lock and unlock only")
+		}
+		n, err := drandhttp.NewNetwork(*node, *chain)
+		if err != nil {
+			return err
+		}
+		beacon, period = n, quicknetPeriod
+	} else {
+		n, err := connect(*node, *chain)
+		if err != nil {
+			return err
+		}
+		if os.Args[1] == "info" {
+			return json.NewEncoder(os.Stdout).Encode(map[string]any{
+				"chain": n.ChainHash(), "scheme": n.info.SchemeID, "period": n.info.Period,
+				"genesis": n.info.GenesisTime, "round": n.Current(time.Now()),
+			})
+		}
+		beacon, period = n, int64(n.info.Period)
 	}
 	in, err := io.ReadAll(io.LimitReader(os.Stdin, 1<<20))
 	if err != nil {
@@ -124,10 +144,10 @@ func run() error {
 			return errors.New("lock needs -chain and -time")
 		}
 		// first round that starts at or after the requested time: never earlier
-		round := n.Current(time.Unix(*when+int64(n.info.Period)-1, 0))
-		err = tlock.New(n).Strict().Encrypt(&out, bytes.NewReader(in), round)
+		round := beacon.Current(time.Unix(*when+period-1, 0))
+		err = tlock.New(beacon).Strict().Encrypt(&out, bytes.NewReader(in), round)
 	case "unlock":
-		err = tlock.New(n).Strict().Decrypt(&out, bytes.NewReader(in))
+		err = tlock.New(beacon).Strict().Decrypt(&out, bytes.NewReader(in))
 	default:
 		return errors.New("unknown command")
 	}

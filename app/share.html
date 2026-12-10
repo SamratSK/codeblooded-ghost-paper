@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghost Paper · Centre handoff</title>
+  <style>
+    :root { font: 16px/1.5 system-ui, sans-serif; color: #142639; background: #f1f5f8; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    main { display: grid; gap: .85rem; box-sizing: border-box; width: min(100% - 2rem, 540px); margin: 2rem auto; padding: 1.4rem; background: #fff; border: 1px solid #dce4eb; border-radius: .6rem; }
+    h1, p { margin: 0; }
+    p { color: #506274; }
+    button, a, textarea { font: inherit; }
+    button { justify-self: start; border: 0; border-radius: .4rem; background: #16334d; color: #fff; padding: .55rem .8rem; cursor: pointer; }
+    button:disabled { background: #506274; cursor: default; }
+    label { display: grid; gap: .4rem; }
+    textarea { resize: vertical; }
+    a { color: #16334d; }
+    #status:empty { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Centre __CENTRE__ handoff</h1>
+    <a href="package">Download sealed paper</a>
+    <button id="get-token" type="button">Get release token</button>
+    <p id="status" role="status"></p>
+    <label id="result" hidden>Release token
+      <textarea id="token" rows="3" readonly></textarea>
+    </label>
+    <p>Use these with your private credential in the <a href="http://127.0.0.1:8766/">local unlock app</a>.</p>
+  </main>
+  <script>
+    const button = document.getElementById('get-token');
+    const status = document.getElementById('status');
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      status.textContent = '';
+      try {
+        const response = await fetch('token', { cache: 'no-store' });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        const field = document.getElementById('token');
+        field.value = result.token;
+        document.getElementById('result').hidden = false;
+        field.focus();
+        field.select();
+        status.textContent = 'Token selected. Copy it into the local unlock app.';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
