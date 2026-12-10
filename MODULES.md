@@ -3,12 +3,13 @@
 | Module | Features | Owner | State |
 |---|---|---|---|
 | `papers` | F1 fair papers | Samrat | built |
-| `attribution` | F6 leak intelligence | Samrat | built |
+| `attribution` | Exact-ID paper attribution and shared-answer check | Samrat | built |
+| `app/forensics` | Local retrieval, reranking, fake calibration, custody, optional Ollama judge, soft attribution and API | Both | implemented |
 | `ledger` | F5 verifiable assignments | Samrat | built |
 | `release` | F2-F4 disclosure, time lock, offline retrieval | Samrat | built |
 | `release/threshold_bls_witness_encryption.py` | Pedersen DKG, Threshold BLS12-381, Witness Encryption, HW-bound dual-PIN, 96B RS(96,64) | Teammate | built |
 | `watermark` | F6 screenshot and photo tracing | Samrat | built |
-| similarity engine, question generator, Shamir | matching, bank, key splitting | Teammate | to be added |
+| similarity engine, question generator, Shamir | matching, bank, key splitting | Teammate | search implemented; generator/Shamir tracked separately |
 | `app` | demo flow | Both | mockup only |
 
 ## Shared formats (JSON)

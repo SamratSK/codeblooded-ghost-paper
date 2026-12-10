@@ -144,3 +144,7 @@ def shared_wrong_answers(sheets, answers, leaked, min_shared=8, limit=1e-6):
             if same >= min_shared and tail(both, same, 1 / 3) < limit:
                 flagged.append((a, b, same))
     return flagged
+
+
+# Keep exact-ID attribution backward compatible while exposing text retrieval.
+from .search import QuestionSearch, SearchResult, search_fragments
