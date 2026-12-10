@@ -1,198 +1,168 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ghost Paper</title>
-<link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="tokens.css">
-<style>
-/* Temp screens on the LabLink design system. Sample data; only "Approve" reacts. */
-* { box-sizing:border-box; margin:0 }
-body { background:var(--bg-page); color:var(--ink-900); font:400 var(--text-body)/1.6 var(--font-ui); -webkit-font-smoothing:antialiased }
-h1,h2,h3 { font-family:var(--font-display); font-weight:400; font-synthesis:none; letter-spacing:-.01em; line-height:1.1; text-wrap:balance }
-h1 { font-size:var(--text-hero) } h2 { font-size:var(--text-h2) } h3 { font-size:var(--text-h3); line-height:1.2 }
-a { color:inherit; text-decoration:none }
-:focus-visible { outline:none; box-shadow:var(--focus-ring) }
-.skip { position:absolute; left:-999px } .skip:focus { left:16px; top:8px; z-index:9; background:#fff; padding:8px 12px; border-radius:var(--radius-sm) }
-.wrap { width:min(1120px,100% - 32px); margin:0 auto }
-.muted { color:var(--ink-600) } .small { font-size:var(--text-small) }
-.mono { font-family:var(--font-mono); font-weight:500; font-size:var(--text-small) }
-svg.i { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none }
-
-.bar-top { position:sticky; top:0; z-index:5; background:var(--bg-page); border-bottom:1px solid var(--line) }
-nav { height:72px; display:flex; align-items:center; gap:24px }
-.brand { display:flex; align-items:center; gap:8px; font:400 1.25rem var(--font-display) }
-.mark { width:28px; height:28px; border-radius:var(--radius-xs); background:var(--yellow); display:grid; place-items:center } .mark svg { width:18px; height:18px }
-.tabs { display:flex; gap:4px; margin-left:16px }
-.tabs a { min-height:44px; display:flex; align-items:center; padding:0 16px; border-radius:var(--radius-pill); font-weight:600; font-size:var(--text-small); color:var(--ink-600) }
-.tabs a:hover { background:var(--bg-subtle) } .tabs a[aria-current] { background:var(--bg-subtle); color:var(--ink-900) }
-.clock { margin-left:auto }
-
-.btn { font:600 var(--text-body)/1 var(--font-ui); border:0; cursor:pointer; border-radius:var(--radius-pill); padding:14px 22px; min-height:48px; display:inline-flex; gap:8px; align-items:center; justify-content:center; transition:transform var(--dur-fast) var(--ease-spring),background-color var(--dur-fast) var(--ease-colour) }
-.btn:hover { transform:translateY(-1px) } .btn:active { transform:scale(.97) }
-.primary { background:var(--ink-900); color:#fff } .yellow { background:var(--yellow); color:var(--ink-900) }
-.soft { background:var(--bg-subtle); color:var(--ink-900) } .soft:hover { background:var(--bg-subtle-hover) }
-.btn[disabled] { background:var(--bg-muted); color:var(--ink-600); cursor:default; transform:none }
-
-.chip { display:inline-flex; align-items:center; gap:6px; font:600 var(--text-small)/1 var(--font-ui); padding:7px 12px 7px 10px; border-radius:var(--radius-pill); background:var(--bg-subtle); white-space:nowrap }
-.chip::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--ink-400) }
-.chip.plain::before { display:none } .chip.plain { padding-left:12px }
-.green { background:var(--green-tint); color:var(--green-ink) } .green::before { background:var(--green) }
-.held { background:var(--yellow-tint); color:var(--yellow-ink) } .held::before { background:var(--yellow) }
-.orange { background:var(--orange-tint); color:var(--orange-ink) } .orange::before { background:var(--orange) }
-.red { background:var(--red-tint); color:var(--red-ink) } .red::before { background:var(--red) }
-.violet { background:var(--violet-tint); color:var(--violet-ink) } .violet::before { background:var(--violet) }
-.ai { background:var(--blue-tint); color:var(--blue-ink) }
-
-.card { background:#fff; border-radius:var(--radius-lg); box-shadow:var(--shadow-card); padding:var(--space-6) }
-.between { display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); flex-wrap:wrap }
-.screen { display:none } .screen.on { display:block }
-
-/* landing */
-.hero { text-align:center; padding:var(--space-16) 0 var(--space-12) }
-.hero h1 { max-width:18ch; margin:0 auto }
-.hero p.lead { color:var(--ink-600); font-size:1.125rem; max-width:36rem; margin:var(--space-6) auto var(--space-8) }
-.row { display:flex; gap:var(--space-3); justify-content:center; flex-wrap:wrap }
-.three { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--space-4); padding-bottom:var(--space-4) }
-.appicon { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; margin-bottom:var(--space-4) }
-.violet-i { background:var(--violet-tint); color:var(--violet-ink) } .yellow-i { background:var(--yellow-tint); color:var(--yellow-ink) } .green-i { background:var(--green-tint); color:var(--green-ink) }
-.three p { color:var(--ink-600); margin-top:var(--space-2) }
-.sample { margin-bottom:var(--space-16) }
-.opts { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-2); margin-top:var(--space-4); padding:0; list-style:none }
-.opts li { background:var(--bg-subtle); border-radius:var(--radius-md); padding:var(--space-3) var(--space-4) }
-
-/* app screens */
-.title { padding:var(--space-8) 0 var(--space-6) }
-.title .chips { display:flex; gap:var(--space-2); flex-wrap:wrap; margin-top:var(--space-3) }
-.cols { display:grid; grid-template-columns:7fr 5fr; gap:var(--space-8); align-items:start; padding-bottom:var(--space-16) }
-.steps { display:flex; gap:6px; margin:var(--space-4) 0 var(--space-3) }
-.steps span { flex:1; height:8px; border-radius:var(--radius-pill); background:var(--bg-subtle); transition:background-color var(--dur-base) var(--ease-colour) }
-.steps span.g { background:var(--green) } .steps span.y { background:var(--yellow) }
-.task { display:flex; align-items:center; gap:var(--space-4); padding:var(--space-4); border-radius:var(--radius-md); background:var(--bg-subtle) }
-.task div { flex:1 } .task b { display:block; font-weight:600 } .task small { color:var(--ink-600); font-size:var(--text-small) }
-.arrow { text-align:center; color:var(--ink-400); line-height:1.8 }
-.list { list-style:none; padding:0; margin-top:var(--space-3) }
-.list li { display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); min-height:52px; border-bottom:1px solid var(--line) }
-.list li:last-child { border:0 }
-textarea { width:100%; min-height:220px; border:0; border-radius:var(--radius-md); background:var(--bg-subtle); padding:var(--space-4); font:500 var(--text-small)/1.8 var(--font-ui); color:var(--ink-900); resize:vertical; margin:var(--space-3) 0 var(--space-4) }
-.score { display:grid; grid-template-columns:170px 1fr 64px; gap:var(--space-3); align-items:center; font-size:var(--text-small); margin-top:var(--space-3) }
-.score b { text-align:right; font-family:var(--font-mono); font-weight:500 }
-.meter { height:10px; border-radius:var(--radius-pill); background:var(--bg-subtle); overflow:hidden }
-.meter i { display:block; height:100%; border-radius:inherit; background:var(--violet) }
-.meter i.o { background:var(--orange) }
-.pop { animation:pop var(--dur-panel) var(--ease-spring) }
-@keyframes pop { from { transform:scale(.9) } }
-
-@media (max-width:860px) { .cols,.three { grid-template-columns:1fr } .clock { display:none } nav { gap:8px } .tabs { margin-left:auto } .brand span.name { display:none } .opts { grid-template-columns:1fr } }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171922">
+  <title>Ghost Search — Evidence workbench</title>
+  <style>
+    :root{color-scheme:light;--ink:#1c1e27;--muted:#777c88;--paper:#f5f5f1;--surface:#fff;--line:#e6e7e2;--dark:#171922;--dark2:#222530;--lime:#d5f477;--violet:#7764d8;--violet-soft:#f0edff;--green:#2c855b;--green-soft:#e8f5ed;--amber:#966515;--amber-soft:#fff4dc;--red:#b74747;--red-soft:#fff0ef;--shadow:0 14px 40px rgba(24,28,38,.07);font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:inherit}.shell{max-width:1440px;margin:auto;min-height:100vh}.topbar{height:70px;padding:0 clamp(20px,4vw,54px);background:var(--dark);color:#fff;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #30333d}.brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.02em}.brand-mark{height:34px;width:34px;border-radius:11px;background:var(--lime);color:#20231d;display:grid;place-items:center;font-weight:900;font-size:17px}.brand small{display:block;color:#969ba9;font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;margin-top:1px}.top-right{display:flex;align-items:center;gap:12px}.api-pill,.model-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid #3b3e49;border-radius:999px;color:#c4c8d2;font-size:11px;font-weight:650;letter-spacing:.02em}.dot{width:7px;height:7px;border-radius:50%;background:#7c8290}.dot.live{background:#69d694;box-shadow:0 0 0 3px #69d69422}.dot.off{background:#ff8a7b}.local-lock{font-size:12px;color:#a9adba;display:flex;align-items:center;gap:7px}.layout{padding:42px clamp(18px,4vw,54px) 70px}.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:28px}.eyebrow{color:#777d8a;text-transform:uppercase;letter-spacing:.15em;font-size:10px;font-weight:800;margin-bottom:10px}.heading h1{font-size:clamp(29px,3.5vw,42px);line-height:1.05;letter-spacing:-.045em;margin:0;font-weight:720}.heading p{max-width:560px;color:var(--muted);margin:11px 0 0;font-size:14px}.build-tag{padding:8px 11px;border-radius:9px;background:#ecebe5;color:#6d7078;font-size:11px;white-space:nowrap}.workspace{display:grid;grid-template-columns:minmax(340px,.91fr) minmax(430px,1.09fr);gap:22px;align-items:start}.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.input-card{padding:25px}.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}.card-title{font-size:16px;font-weight:730;letter-spacing:-.02em}.card-sub{color:var(--muted);font-size:12px;margin-top:4px}.step-label{font-size:10px;font-weight:800;color:#858995;letter-spacing:.1em;text-transform:uppercase}.mode-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:5px;background:#f0f1ed;border-radius:12px;margin:22px 0 18px}.mode-tab{border:0;background:transparent;color:#6f7480;border-radius:9px;padding:10px 7px;font-size:12px;font-weight:680}.mode-tab.active{background:#fff;color:var(--ink);box-shadow:0 2px 6px #1111}.mode-tab span{display:block;font-size:10px;font-weight:500;color:#9296a1;margin-top:2px}.field-label{font-size:11px;font-weight:750;letter-spacing:.04em;display:flex;justify-content:space-between;margin-bottom:8px}.hint{font-size:11px;color:#9397a1;font-weight:500;letter-spacing:0}textarea{display:block;width:100%;min-height:250px;resize:vertical;border:1px solid #e3e5df;border-radius:12px;background:#fcfcfa;padding:15px 16px;color:#252833;outline:none;line-height:1.7;font-size:13px;transition:border .15s,box-shadow .15s}textarea:focus,input:focus-visible,select:focus-visible{border-color:#8a79e3;box-shadow:0 0 0 3px #7764d81a;outline:none}textarea::placeholder{color:#a5a8b0}.text-tools{display:flex;justify-content:space-between;align-items:center;margin-top:9px}.link-btn{border:0;background:none;padding:4px 0;color:#6855c7;font-size:11px;font-weight:700}.counter{color:#989ca5;font-size:10px}.dropzone{min-height:230px;padding:20px;border:1.5px dashed #cfd2cb;border-radius:13px;background:#fbfcf9;display:flex;align-items:center;justify-content:center;text-align:center;transition:.15s}.dropzone.drag{border-color:#7764d8;background:#f6f3ff}.drop-inner{max-width:310px}.upload-icon{height:43px;width:43px;margin:0 auto 12px;border-radius:13px;background:#eeecff;color:#7060cb;display:grid;place-items:center;font-size:20px}.drop-title{font-size:13px;font-weight:730}.drop-copy{font-size:11px;color:var(--muted);margin:5px 0 13px}.file-name{font-size:11px;color:#4d4f59;margin-top:10px;word-break:break-word}.preview{margin:14px auto 0;max-height:180px;max-width:100%;object-fit:contain;border:1px solid var(--line);border-radius:10px}.file-input{display:none}.controls{margin-top:20px;border-top:1px solid var(--line);padding-top:17px}.control-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:11px 0}.control-row label{font-size:12px;font-weight:620}.control-row small{display:block;color:#9296a1;font-size:10px;font-weight:450;margin-top:2px}.select{min-width:145px;border:1px solid #e2e4de;border-radius:9px;background:#fff;padding:9px 10px;color:#555a65;font-size:11px}.switch{position:relative;width:36px;height:20px;display:inline-flex;flex:none}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;border-radius:20px;background:#d9dcd7;transition:.2s}.slider:before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0002;transition:.2s}.switch input:checked+.slider{background:#7764d8}.switch input:checked+.slider:before{transform:translateX(16px)}.toggle-wrap{display:flex;align-items:center;gap:10px}.actions{display:flex;gap:10px;margin-top:22px}.btn{border:0;border-radius:10px;padding:12px 16px;font-size:12px;font-weight:750;transition:transform .15s,background .15s}.btn:hover{transform:translateY(-1px)}.btn-primary{background:var(--dark);color:#fff;flex:1;box-shadow:0 5px 12px #17192218}.btn-primary:hover{background:#2c3040}.btn-primary:disabled{opacity:.55;cursor:wait;transform:none}.btn-secondary{background:#f0f1ed;color:#515560}.btn-secondary:hover{background:#e7e8e2}.btn-lime{background:var(--lime);color:#263018}.spinner{display:inline-block;width:13px;height:13px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;vertical-align:-2px;animation:spin .7s linear infinite;margin-right:7px}@keyframes spin{to{transform:rotate(360deg)}}.result-card{overflow:hidden;min-height:540px}.result-head{padding:22px 24px;background:var(--dark);color:white;display:flex;align-items:center;justify-content:space-between;gap:16px}.result-title{font-size:15px;font-weight:720}.result-head .card-sub{color:#9ea2af}.result-state{font-size:10px;font-weight:760;letter-spacing:.06em;padding:6px 9px;border-radius:999px;background:#30333e;color:#d9dce3;white-space:nowrap}.result-state.success{background:#d7f5df;color:#246843}.result-state.warn{background:#fff0cc;color:#815a14}.result-body{padding:22px 24px}.empty{min-height:380px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted)}.empty-mark{width:65px;height:65px;margin:0 auto 15px;border-radius:20px;background:#f0effb;color:#7565d1;display:grid;place-items:center;font-size:28px}.empty h3{color:#31333e;font-size:15px;margin:0 0 6px}.empty p{font-size:12px;max-width:260px;margin:0 auto}.result-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:18px}.stat{background:#f6f7f3;border:1px solid #eceee8;border-radius:11px;padding:11px 12px}.stat b{display:block;font-size:19px;line-height:1.1;letter-spacing:-.03em}.stat span{display:block;color:#818590;font-size:10px;margin-top:5px}.notice{padding:11px 13px;border-radius:10px;background:var(--amber-soft);color:#795a20;font-size:11px;line-height:1.5;margin-bottom:14px}.notice.error{background:var(--red-soft);color:#8e3434}.notice.ok{background:var(--green-soft);color:#2d6c49}.extract-box{border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin-bottom:17px}.extract-top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:7px}.extract-top b{font-size:11px}.extract-top span{color:#858a96;font-size:10px}.extract-text{font-size:12px;color:#424651;white-space:pre-wrap;overflow-wrap:anywhere}.frag-head{display:flex;align-items:center;justify-content:space-between;margin:17px 0 9px}.frag-head b{font-size:12px}.frag-head span{font-size:10px;color:#9296a0}.candidate{padding:14px 0;border-top:1px solid #eceee9}.candidate:first-child{border-top:0}.candidate-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.qid{font:700 10px ui-monospace,SFMono-Regular,Consolas,monospace;color:#6d5dc8;letter-spacing:.04em}.verdict{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;padding:5px 8px;border-radius:999px}.verdict.verified{background:var(--green-soft);color:var(--green)}.verdict.review{background:var(--amber-soft);color:var(--amber)}.verdict.decoy{background:#f0f1ef;color:#777b84}.candidate p{font-size:12px;line-height:1.55;margin:7px 0 10px;color:#383b45}.prob-row{display:flex;align-items:center;gap:9px}.prob-track{height:5px;background:#eeefec;border-radius:5px;overflow:hidden;flex:1}.prob-fill{height:100%;background:var(--violet);border-radius:5px}.candidate:first-child .prob-fill{background:#69aa79}.prob{font:700 10px ui-monospace,SFMono-Regular,Consolas,monospace;color:#686c76;min-width:40px;text-align:right}.details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.details summary{font-size:11px;font-weight:700;color:#6556bc;cursor:pointer}.details-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.detail-cell{background:#f7f8f5;border-radius:9px;padding:10px}.detail-cell b{display:block;font-size:9px;color:#858995;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}.detail-cell span{font:10px ui-monospace,SFMono-Regular,Consolas,monospace;color:#474b56;overflow-wrap:anywhere}.hash{font:10px ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;color:#626774}.footer{max-width:1440px;margin:auto;padding:0 clamp(18px,4vw,54px) 25px;color:#9a9da5;font-size:10px;display:flex;justify-content:space-between;gap:15px}.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#242732;color:white;padding:11px 16px;border-radius:11px;font-size:12px;box-shadow:0 10px 25px #0002;transition:.2s;z-index:10}.toast.show{transform:translate(-50%,0);opacity:1}
+    @media(max-width:960px){.workspace{grid-template-columns:1fr}.result-card{min-height:unset}.empty{min-height:270px}.heading{align-items:flex-start;flex-direction:column}.build-tag{display:none}}
+    @media(max-width:560px){.topbar{height:60px;padding:0 16px}.brand{font-size:13px}.local-lock{display:none}.api-pill,.model-pill{font-size:10px;padding:6px 8px}.layout{padding:29px 14px 45px}.input-card{padding:18px}.result-head{padding:18px}.result-body{padding:17px}.mode-tab{font-size:10px}.mode-tab span{font-size:9px}.result-summary{gap:6px}.stat{padding:9px}.stat b{font-size:16px}.actions{flex-wrap:wrap}.btn-secondary{min-width:94px}.details-grid{grid-template-columns:1fr}}
+  </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v5h6M8 13h8M8 17h5"/></symbol>
-  <symbol id="scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
-  <symbol id="lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
-  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
-  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></symbol>
-</svg>
-<a class="skip" href="#main">Skip to content</a>
-<div class="bar-top"><nav class="wrap">
-  <a class="brand" href="#home"><span class="mark"><svg class="i"><use href="#file"/></svg></span><span class="name">Ghost Paper</span></a>
-  <div class="tabs"><a href="#home">Overview</a><a href="#release">Release</a><a href="#trace">Trace a leak</a></div>
-  <span class="clock chip held">Opens in <span class="mono">00:04:12</span></span>
-</nav></div>
-
-<main id="main">
-<section class="screen" id="home">
-  <div class="wrap hero">
-    <h1>Secure, fair and traceable exam papers</h1>
-    <p class="lead">Every centre gets its own paper. It opens only when the exam starts and three trustees approve, and a leak can be traced to its source.</p>
-    <div class="row"><a class="btn primary" href="#release">Run the exam <svg class="i"><use href="#arrow"/></svg></a><a class="btn soft" href="#trace">Trace a leak</a></div>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">G</div><div>GHOST SEARCH<small>evidence workbench</small></div></div>
+      <div class="top-right"><span class="api-pill"><i id="api-dot" class="dot"></i><span id="api-label">Checking API</span></span><span class="model-pill" id="mode-label">Local analysis</span><span class="local-lock">⌑ &nbsp;Evidence stays local</span></div>
+    </header>
+    <main class="layout">
+      <div class="heading"><div><div class="eyebrow">Investigation console / AI search</div><h1>Search the evidence.</h1><p>Match leaked text or handwriting against the question bank. Review OCR, candidate matches and provenance in one place.</p></div><div class="build-tag">LOCAL WORKSPACE &nbsp;·&nbsp; v0.1</div></div>
+      <div class="workspace">
+        <section class="card input-card" aria-labelledby="input-title">
+          <div class="card-head"><div><div class="card-title" id="input-title">Evidence input</div><div class="card-sub">Paste a fragment or analyze a source file.</div></div><span class="step-label">01 / INPUT</span></div>
+          <div class="mode-tabs" role="tablist" aria-label="Evidence type">
+            <button class="mode-tab active" type="button" data-mode="text" role="tab" aria-selected="true">Text<span>Paste or type</span></button>
+            <button class="mode-tab" type="button" data-mode="handwritten_image" role="tab" aria-selected="false">Handwriting<span>Photo or scan</span></button>
+            <button class="mode-tab" type="button" data-mode="image" role="tab" aria-selected="false">Printed / PDF<span>Image document</span></button>
+          </div>
+          <div id="text-panel">
+            <label class="field-label" for="evidence-text">LEAKED QUESTION TEXT <span class="hint">Numbered questions split automatically</span></label>
+            <textarea id="evidence-text" maxlength="200000" placeholder="Paste a question or a set of leaked fragments…" spellcheck="false"></textarea>
+            <div class="text-tools"><button class="link-btn" id="load-text-sample" type="button">↗ Load a sample question</button><span class="counter"><span id="char-count">0</span> characters</span></div>
+          </div>
+          <div id="file-panel" hidden>
+            <div class="field-label"><span id="file-label">HANDWRITTEN IMAGE</span><span class="hint">PNG, JPG, TIFF or PDF</span></div>
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a file or drop it here">
+              <div class="drop-inner"><div class="upload-icon">↑</div><div class="drop-title">Drop your evidence here</div><div class="drop-copy">or select a file from this device. Images are analyzed locally.</div><button class="btn btn-secondary" id="choose-file" type="button">Choose file</button><div class="file-name" id="file-name">No file selected</div><img class="preview" id="image-preview" alt="Selected evidence preview" hidden></div>
+            </div>
+            <input class="file-input" id="file-input" type="file" accept="image/png,image/jpeg,image/tiff,application/pdf">
+            <div class="text-tools"><button class="link-btn" id="load-image-sample" type="button">↗ Load the handwritten sample</button><span class="counter" id="file-hint">Max 20 MB</span></div>
+          </div>
+          <div class="controls">
+            <div class="field-label">ANALYSIS OPTIONS <span class="hint">Adjust for this run</span></div>
+            <div class="control-row"><label for="integrity">Integrity status<small>Only mark verified after ledger validation</small></label><select class="select" id="integrity"><option value="">Not provided</option><option value="true">Verified externally</option><option value="false">Failed verification</option></select></div>
+            <div class="control-row"><label for="llm-toggle">Local AI review<small>Ask local Ollama to review gray-zone matches</small></label><div class="toggle-wrap"><span class="hint" id="llm-note">Off by default</span><label class="switch"><input id="llm-toggle" type="checkbox"><span class="slider"></span></label></div></div>
+          </div>
+          <div class="actions"><button class="btn btn-primary" id="analyze" type="button"><span>Analyze evidence</span> <span aria-hidden="true">→</span></button><button class="btn btn-secondary" id="clear" type="button">Clear</button></div>
+        </section>
+        <section class="card result-card" aria-labelledby="result-title" aria-live="polite">
+          <div class="result-head"><div><div class="result-title" id="result-title">Investigation results</div><div class="card-sub" id="result-subtitle">Your report will appear here.</div></div><span id="result-state" class="result-state">READY</span></div>
+          <div class="result-body" id="result-body"><div class="empty"><div><div class="empty-mark">⌕</div><h3>Start with a piece of evidence</h3><p>Submit a question fragment, a handwritten page or a printed scan to see ranked matches.</p></div></div></div>
+        </section>
+      </div>
+    </main>
+    <footer class="footer"><span>GHOST SEARCH · local evidence matching</span><span>Machine-assisted triage. Review OCR and source matches before drawing conclusions.</span></footer>
   </div>
-  <div class="wrap">
-    <div class="three">
-      <article class="card"><span class="appicon violet-i"><svg class="i"><use href="#scale"/></svg></span><h3>Fair papers</h3><p>Equal difficulty for every centre, with at most 6 questions from any one setter.</p></article>
-      <article class="card"><span class="appicon yellow-i"><svg class="i"><use href="#lock"/></svg></span><h3>Controlled release</h3><p>A time key and 3 of 5 trustees. Offline centres receive the code by SMS.</p></article>
-      <article class="card"><span class="appicon green-i"><svg class="i"><use href="#search"/></svg></span><h3>Leak attribution</h3><p>Identifies the papers that explain a leak, and reports when evidence is insufficient.</p></article>
-    </div>
-    <article class="card sample">
-      <div class="between"><h3>One question, many orders</h3><span class="chip plain ai">AI-written sample</span></div>
-      <p style="margin-top:var(--space-3)">Which hormone from the posterior pituitary promotes water reabsorption in the kidneys?</p>
-      <ul class="opts"><li>A. Thyrotropin</li><li>B. Antidiuretic hormone</li><li>C. Oxytocin</li><li>D. Prolactin</li></ul>
-      <p class="muted small" style="margin-top:var(--space-3)">Each paper shuffles the options differently, which helps point a leak to its source.</p>
-    </article>
-  </div>
-</section>
-
-<section class="screen wrap" id="release">
-  <div class="title"><div class="between"><h2>Release at 10:00</h2><button class="btn primary" id="approve">Approve as trustee 3</button></div>
-    <div class="chips"><span class="chip held" id="state">Held until 3 approve</span><span class="chip plain">500 centres</span><span class="chip violet">Assignments fixed on chain</span></div></div>
-  <div class="cols">
-    <article class="card">
-      <div class="between"><h3>What opens the paper</h3><span class="muted small" id="count" aria-live="polite">2 of 3 approvals</span></div>
-      <div class="steps" aria-hidden="true"><span class="g"></span><span class="g"></span><span class="y" id="seg"></span></div>
-      <div class="task"><span class="chip held">Held</span><div><b>Time key</b><small>Does not exist before 10:00</small></div></div>
-      <div class="arrow" aria-hidden="true">↓</div>
-      <div class="task"><span class="chip held" id="tchip">Waiting</span><div><b>Three trustees</b><small id="tnote">Trustees 1 and 2 have approved</small></div></div>
-      <div class="arrow" aria-hidden="true">↓</div>
-      <div class="task"><span class="chip">Next</span><div><b>Release code, 130 bytes</b><small>Sent by SMS, voice or QR</small></div></div>
-      <div class="arrow" aria-hidden="true">↓</div>
-      <div class="task"><span class="chip">Next</span><div><b>Centre card</b><small>Opens only this centre’s paper</small></div></div>
-    </article>
-    <div>
-      <h3>Centres</h3>
-      <ul class="list">
-        <li><span><span class="mono">0007</span> online</span><span class="chip green">Ready</span></li>
-        <li><span><span class="mono">0042</span> offline</span><span class="chip green">Ready for SMS</span></li>
-        <li><span><span class="mono">0113</span> online</span><span class="chip green">Ready</span></li>
-        <li><span><span class="mono">0218</span> offline</span><span class="chip red">Send courier</span></li>
-        <li><span><span class="mono">0486</span> online</span><span class="chip orange">6 of 8 papers</span></li>
-      </ul>
-      <p class="muted small" style="margin-top:var(--space-4)">A centre missing papers cannot open the exam, so it is flagged before 10:00.</p>
-    </div>
-  </div>
-</section>
-
-<section class="screen wrap" id="trace">
-  <div class="title"><h2>Trace a leak</h2><p class="muted" style="margin-top:var(--space-2)">Paste what is circulating. We look for the papers that explain it.</p></div>
-  <div class="cols" style="grid-template-columns:5fr 7fr">
-    <div>
-      <h3>Leaked text</h3>
-      <textarea aria-label="Leaked text">1. Which hormone from the posterior pituitary promotes water reabsorption?
-2. At constant volume, heat supplied equals the change in what?
-3. A person has a GFR of 120 mL per minute...
-(33 more)</textarea>
-      <div class="row" style="justify-content:flex-start"><button class="btn primary">Trace it</button><button class="btn soft">Upload a photo</button></div>
-    </div>
-    <article class="card">
-      <div class="between"><h3>Why centre <span class="mono" style="font-size:1.1rem">0007</span></h3><span class="chip violet">Strong evidence</span></div>
-      <p class="muted small" style="margin-top:var(--space-2)">One paper explains most of the leak, far beyond luck.</p>
-      <div class="score"><span>Questions on its paper</span><div class="meter"><i style="width:83%"></i></div><b>30/36</b></div>
-      <div class="score"><span>Same option order</span><div class="meter"><i style="width:100%"></i></div><b>30/30</b></div>
-      <div class="score"><span>Left unexplained</span><div class="meter"><i class="o" style="width:17%"></i></div><b>6/36</b></div>
-      <div class="task" style="margin-top:var(--space-4);background:var(--orange-tint)"><span class="chip orange">Check</span><div><b>6 questions may come from a second source</b><small>Too few to name one.</small></div></div>
-      <p class="muted small" style="margin-top:var(--space-4)">This points to a centre, never a person. Staff decide what happens next.</p>
-    </article>
-  </div>
-</section>
-</main>
-
+  <div class="toast" id="toast" role="status"></div>
 <script>
-const $ = id => document.getElementById(id);
-function route() {
-  const id = ["home", "release", "trace"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
-  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
-  document.querySelectorAll(".tabs a").forEach(a => a.hash === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  scrollTo(0, 0);
-}
-$("approve").addEventListener("click", () => {
-  $("approve").disabled = true; $("approve").textContent = "You approved";
-  $("seg").className = "g"; $("count").textContent = "3 of 3 approvals";
-  $("tchip").className = "chip green pop"; $("tchip").textContent = "Done";
-  $("tnote").textContent = "Trustees 1, 2 and 3 have approved";
-  $("state").textContent = "Waiting for the clock";
-});
-addEventListener("hashchange", route); route();
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const SAMPLE = "A 1 kg particle moving at 4 m/s collides with a 3 kg particle at rest. After collision, the 1 kg particle moves backward at 2 m/s. What is the velocity of the 3 kg particle?";
+  let mode = "text", selectedFile = null, lastReport = null, previewUrl = null;
+  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const pct = (value) => `${(Math.max(0, Math.min(1, Number(value) || 0)) * 100).toFixed(1)}%`;
+  function toast(message) { const node = $("toast"); node.textContent = message; node.classList.add("show"); setTimeout(() => node.classList.remove("show"), 2600); }
+  function setMode(next) {
+    mode = next;
+    document.querySelectorAll(".mode-tab").forEach((button) => { const active = button.dataset.mode === mode; button.classList.toggle("active", active); button.setAttribute("aria-selected", String(active)); });
+    $("text-panel").hidden = mode !== "text"; $("file-panel").hidden = mode === "text";
+    $("file-label").textContent = mode === "handwritten_image" ? "HANDWRITTEN IMAGE" : "PRINTED IMAGE OR PDF";
+    $("file-input").accept = mode === "image" ? "image/png,image/jpeg,image/tiff,application/pdf" : "image/png,image/jpeg,image/tiff";
+    $("file-hint").textContent = mode === "handwritten_image" ? "English handwriting · page is split into lines" : "Max 20 MB";
+  }
+  function setFile(file) {
+    if (!file) return;
+    const allowed = /\.(png|jpe?g|tiff?|pdf)$/i.test(file.name) || ["image/png","image/jpeg","image/tiff","application/pdf"].includes(file.type);
+    if (!allowed) { toast("Choose a PNG, JPG, TIFF or PDF file."); return; }
+    if (file.size > 20 * 1024 * 1024) { toast("This file exceeds the 20 MB limit."); return; }
+    selectedFile = file; $("file-name").textContent = `${file.name} · ${(file.size / 1024).toFixed(0)} KB`;
+    const image = file.type.startsWith("image/") || /\.(png|jpe?g|tiff?)$/i.test(file.name);
+    $("image-preview").hidden = !image;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (image) { previewUrl = URL.createObjectURL(file); $("image-preview").src = previewUrl; }
+  }
+  function resetFile() { selectedFile = null; $("file-input").value = ""; $("file-name").textContent = "No file selected"; $("image-preview").hidden = true; $("image-preview").removeAttribute("src"); if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = null; }
+  async function healthCheck() {
+    try {
+      const response = await fetch("/forensics/health", {cache:"no-store"}); if (!response.ok) throw new Error("API unavailable");
+      const info = await response.json(); $("api-dot").className = "dot live"; $("api-label").textContent = "API connected";
+      const models = info.models || {}; const sem = models.retriever && models.retriever !== "disabled"; const rank = models.reranker && models.reranker !== "disabled";
+      $("mode-label").textContent = sem ? (rank ? "Semantic + reranker" : "Semantic search") : "Lexical fallback";
+      $("mode-label").title = `Retriever: ${models.retriever || "unknown"}; reranker: ${models.reranker || "unknown"}; calibrated: ${Boolean(models.calibrated)}`;
+    } catch (_) { $("api-dot").className = "dot off"; $("api-label").textContent = "API offline"; $("mode-label").textContent = "Start local API"; }
+  }
+  function renderTokens(tokens) {
+    const groups = [["Numbers",tokens?.numbers], ["Formula anchors",tokens?.formulas], ["Units",tokens?.units]];
+    return groups.map(([label, values]) => `<div class="detail-cell"><b>${label}</b><span>${esc((values || []).join(" · ") || "None detected")}</span></div>`).join("");
+  }
+  function renderCandidate(candidate) {
+    const triage = String(candidate.triage || "review").toLowerCase();
+    return `<article class="candidate"><div class="candidate-top"><span class="qid">${esc(candidate.question_id || "UNMATCHED")}</span><span class="verdict ${esc(triage)}">${esc(triage)}</span></div><p>${esc(candidate.question_text || "Question text unavailable")}</p><div class="prob-row"><div class="prob-track"><div class="prob-fill" style="width:${pct(candidate.probability)}"></div></div><span class="prob">${pct(candidate.probability)}</span></div></article>`;
+  }
+  function renderReport(report) {
+    lastReport = report;
+    const facts = report.verified_facts || {}, custody = facts.custody || {}, extraction = facts.text_extraction || custody.text_extraction || null;
+    const fragments = report.fragments || [], matched = facts.matched_fragment_count ?? 0;
+    const candidates = fragments.flatMap((fragment) => (fragment.candidates || []).map((candidate) => ({...candidate, fragmentText: fragment.text, typed: fragment.typed_tokens}))).sort((a,b) => (b.probability || 0) - (a.probability || 0));
+    const selected = candidates.find((candidate) => candidate.question_id === fragments.find((f) => f.selected_question_id)?.selected_question_id) || candidates[0];
+    const fake = fragments.length ? Math.max(...fragments.map((f) => Number(f.p_fake) || 0)) : 1;
+    const warnings = [];
+    if (extraction?.warning) warnings.push(extraction.warning);
+    if (report.model_status?.retriever === "disabled" || report.model_status?.reranker === "disabled") warnings.push("One or more learned search models are disabled; rankings may use lexical fallback.");
+    if (report.statistical_inference?.verdict === "INCONCLUSIVE") warnings.push(report.statistical_inference.reason || "Attribution is inconclusive.");
+    $("result-state").textContent = warnings.length ? "REVIEW" : "COMPLETE"; $("result-state").className = `result-state ${warnings.length ? "warn" : "success"}`;
+    $("result-subtitle").textContent = `${fragments.length} fragment${fragments.length === 1 ? "" : "s"} analyzed · ${(report.verified_facts?.merkle_verification || "not provided").replaceAll("_"," ")} integrity`;
+    const top = candidates.slice(0, 5);
+    const fragmentHtml = fragments.map((fragment, index) => {
+      const rows = (fragment.candidates || []).slice(0, 5).map(renderCandidate).join("") || `<p class="muted">No candidates returned.</p>`;
+      return `<div class="frag-head"><b>Fragment ${String(index + 1).padStart(2,"0")}</b><span>${esc(fragment.llm_judge_status || "judge disabled")}</span></div><div class="extract-box"><div class="extract-top"><b>Analyzed text</b><span>${esc(fragment.selected_question_id ? `Selected ${fragment.selected_question_id}` : "No verified match")}</span></div><div class="extract-text">${esc(fragment.text)}</div></div>${rows}<details class="details"><summary>Inspect anchors and candidate scores</summary><div class="details-grid">${renderTokens(fragment.typed_tokens)}<div class="detail-cell"><b>Fake probability</b><span>${pct(fragment.p_fake)}</span></div><div class="detail-cell"><b>Original SHA-256</b><span>${esc(custody.original_sha256 || "Not recorded")}</span></div><div class="detail-cell"><b>Extracted text SHA-256</b><span>${esc(custody.derived_text_sha256 || "Not recorded")}</span></div></div></details>`;
+    }).join("");
+    const noticeClass = extraction?.status === "ok" || !warnings.length ? "notice ok" : "notice";
+    $("result-body").innerHTML = `<div class="result-summary"><div class="stat"><b>${fragments.length}</b><span>FRAGMENTS</span></div><div class="stat"><b>${matched}</b><span>VERIFIED MATCHES</span></div><div class="stat"><b>${pct(selected?.probability || 0)}</b><span>TOP CANDIDATE</span></div></div>${warnings.length ? `<div class="${noticeClass}"><strong>Runtime note</strong><br>${warnings.map(esc).join("<br>")}</div>` : ""}${extraction ? `<div class="extract-box"><div class="extract-top"><b>Image / document extraction</b><span>${esc(extraction.engine || "local OCR")} · ${esc(extraction.status || "complete")}</span></div><div class="extract-text">OCR runs on this machine. Check recognized numbers and formulas against the source.</div></div>` : ""}${fragments.length ? `<div class="frag-head"><b>Ranked candidates</b><span>Fake probability ${pct(fake)}</span></div>${fragmentHtml}` : `<div class="empty"><div><div class="empty-mark">∅</div><h3>No text found</h3><p>Try a sharper image or paste the text directly to inspect search matching.</p></div></div>`}<div class="actions"><button class="btn btn-secondary" id="export-report" type="button">↓ Export JSON</button><button class="btn btn-secondary" id="copy-hash" type="button">Copy evidence hash</button></div>`;
+    $("export-report")?.addEventListener("click", () => downloadReport(report));
+    $("copy-hash")?.addEventListener("click", async () => { const hash = custody.original_sha256 || ""; if (!hash) return toast("No evidence hash is available."); try { await navigator.clipboard.writeText(hash); toast("Original evidence hash copied."); } catch (_) { toast(hash); } });
+  }
+  function downloadReport(report) { const url = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"})); const a=document.createElement("a");a.href=url;a.download=`ghost-search-report-${new Date().toISOString().replace(/[:.]/g,"-")}.json`;a.click();URL.revokeObjectURL(url); }
+  async function analyze() {
+    const button = $("analyze"); const original = button.innerHTML; button.disabled = true; button.innerHTML = '<span class="spinner"></span>Analyzing locally'; $("result-state").textContent="RUNNING"; $("result-state").className="result-state"; $("result-subtitle").textContent="Preserving evidence, extracting text and ranking matches…";
+    try {
+      const params = new URLSearchParams(); const integrity = $("integrity").value; if (integrity) params.set("merkle_verified", integrity); if ($("llm-toggle").checked) params.set("enable_llm_judge","true");
+      let response;
+      if (mode === "text") {
+        const text = $("evidence-text").value.trim(); if (!text) throw new Error("Paste a question fragment before analyzing.");
+        response = await fetch(`/forensics/investigate${params.size ? `?${params}` : ""}`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,source_type:"text",merkle_verified:integrity ? integrity === "true" : null,enable_llm_judge:$("llm-toggle").checked})});
+      } else {
+        if (!selectedFile) throw new Error("Choose an image or document first.");
+        const source = selectedFile.type === "application/pdf" || /\.pdf$/i.test(selectedFile.name) ? "pdf" : mode === "handwritten_image" ? "handwritten_image" : "image";
+        if (source === "pdf" && mode === "handwritten_image") throw new Error("For handwriting, upload a page image. PDF pages use printed OCR mode.");
+        if (mode !== "text" && source !== "pdf") params.set("ocr_mode", mode === "handwritten_image" ? "handwritten" : "printed");
+        response = await fetch(`/forensics/investigate?source_type=${source}&${params.toString()}`, {method:"POST",headers:{"Content-Type":selectedFile.type || (source === "pdf" ? "application/pdf":"image/png")},body:selectedFile});
+      }
+      const data = await response.json(); if (!response.ok) throw new Error(data.detail || `Request failed (${response.status})`); renderReport(data);
+    } catch (error) {
+      $("result-state").textContent="ERROR"; $("result-state").className="result-state warn"; $("result-subtitle").textContent="The investigation did not complete.";
+      $("result-body").innerHTML=`<div class="notice error"><strong>Could not analyze this evidence.</strong><br>${esc(error.message || error)}</div><p class="card-sub">Check that the API is connected, the file is a supported type, and any required local OCR models are prepared.</p>`;
+    } finally { button.disabled=false; button.innerHTML=original; }
+  }
+  document.querySelectorAll(".mode-tab").forEach((button)=>button.addEventListener("click",()=>setMode(button.dataset.mode)));
+  $("evidence-text").addEventListener("input",()=>$("char-count").textContent=$("evidence-text").value.length);
+  $("load-text-sample").addEventListener("click",()=>{ $("evidence-text").value=SAMPLE; $("char-count").textContent=SAMPLE.length; toast("Sample question loaded."); });
+  $("choose-file").addEventListener("click",(event)=>{event.stopPropagation();$("file-input").click();});
+  $("dropzone").addEventListener("click",()=>$("file-input").click());
+  $("dropzone").addEventListener("keydown",(event)=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();$("file-input").click();}});
+  $("file-input").addEventListener("change",(event)=>setFile(event.target.files[0]));
+  $("dropzone").addEventListener("dragover",(event)=>{event.preventDefault();$("dropzone").classList.add("drag");});
+  $("dropzone").addEventListener("dragleave",()=>$("dropzone").classList.remove("drag"));
+  $("dropzone").addEventListener("drop",(event)=>{event.preventDefault();$("dropzone").classList.remove("drag");setFile(event.dataTransfer.files[0]);});
+  $("load-image-sample").addEventListener("click",async()=>{try{const response=await fetch("/forensics/sample-handwritten.png");if(!response.ok)throw new Error("sample unavailable");const blob=await response.blob();setFile(new File([blob],"sample-handwritten.png",{type:"image/png"}));setMode("handwritten_image");toast("Handwriting sample loaded.");}catch(_){toast("Sample image route unavailable. Use the provided sample file.");}});
+  $("analyze").addEventListener("click",analyze);
+  $("clear").addEventListener("click",()=>{ $("evidence-text").value="";$("char-count").textContent="0";resetFile();lastReport=null;$("result-state").textContent="READY";$("result-state").className="result-state";$("result-subtitle").textContent="Your report will appear here.";$("result-body").innerHTML='<div class="empty"><div><div class="empty-mark">⌕</div><h3>Start with a piece of evidence</h3><p>Submit a question fragment, a handwritten page or a printed scan to see ranked matches.</p></div></div>';});
+  $("llm-toggle").addEventListener("change",()=>$("llm-note").textContent=$("llm-toggle").checked?"Local model only":"Off by default");
+  healthCheck(); setInterval(healthCheck,15000);
+})();
 </script>
 </body>
 </html>

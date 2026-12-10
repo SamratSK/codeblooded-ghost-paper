@@ -115,6 +115,11 @@ evidence, and the integrity gate. Synthetic calibration is a bootstrap, not a su
 held-out, examiner-labeled hard decoys; production thresholds need that validation before
 forensic decisions rely on them.
 
+Open `http://127.0.0.1:8000/forensics/ui` for the local search workbench. It supports pasted text,
+handwritten page images, printed scans, and PDFs; it shows OCR warnings, ranked candidates, anchor
+tokens, evidence hashes, and a JSON report export. The bundled sample button loads the handwritten
+physics fixture so the image-to-search path can be tried without selecting a file.
+
 Without drand built, the demo uses a local clock in place of the time lock. For the real time
 lock, install [Go](https://go.dev/dl/) and build once:
 

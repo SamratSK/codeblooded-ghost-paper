@@ -7,6 +7,7 @@ from pathlib import Path
 
 try:
     from fastapi import APIRouter, HTTPException, Request
+    from fastapi.responses import FileResponse
 except ImportError as exc:  # pragma: no cover - depends on optional web extra
     raise RuntimeError("FastAPI routes require `uv sync --extra forensics`") from exc
 
@@ -60,6 +61,25 @@ def index_bank(payload: IndexRequest):
         return _service().index(calibrate=payload.calibrate)
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/ui", include_in_schema=False)
+def search_ui():
+    """Serve the local evidence-search workbench."""
+    return FileResponse(_repo_root / "app" / "mockup" / "index.html")
+
+
+@router.get("/sample-handwritten.png", include_in_schema=False)
+def sample_handwritten_image():
+    """Serve the bundled handwriting example used by the UI."""
+    return FileResponse(_repo_root / "app" / "mockup" / "sample-handwritten.png",
+                        media_type="image/png")
+
+
+@router.get("/health", include_in_schema=False)
+def health():
+    service = _service()
+    return {"status": "ok", "models": service.model_status}
 
 
 @router.post("/search-fragment")
