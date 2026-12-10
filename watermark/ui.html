@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam watermark demo</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  h1 { font-size: 30px; }
+  h2 { font-size: 21px; }
+  section { border-top: 1px solid #ccc; padding: 8px 0 16px; }
+  label { margin-right: 12px; }
+  input[type=number] { width: 80px; }
+  textarea { width: 100%; box-sizing: border-box; height: 110px; font: inherit; }
+  img { max-width: 100%; border: 1px solid #ccc; display: block; margin: 8px 0; }
+  img[hidden] { display: none; }
+  .shot { position: relative; width: fit-content; max-width: 100%; }
+  .shot svg { position: absolute; left: 1px; top: 1px; width: calc(100% - 2px); height: calc(100% - 2px); pointer-events: none; }
+  .shot polygon { fill: none; stroke: #0a8f3c; stroke-width: 4; vector-effect: non-scaling-stroke; }
+  output { display: block; font-weight: 600; margin: 8px 0; white-space: pre-wrap; }
+  button { padding: 4px 14px; margin: 4px 8px 4px 0; }
+</style>
+<h1>Exam watermark demo</h1>
+<p><label>Student ID <input id="student" type="number" value="4211" min="0" max="65535"></label>
+   <label>Exam ID <input id="exam" type="number" value="7" min="0" max="255"></label></p>
+
+<section>
+  <h2>1. Mark a question image</h2>
+  <label>Image <input id="src" type="file" accept="image/*"></label>
+  <button id="sample">Use sample question</button>
+  <button id="mark">Add watermark</button>
+  <output id="markOut" aria-live="polite"></output>
+  <img id="marked" alt="Watermarked copy" hidden>
+  <a id="download" download="marked.png" hidden>Download marked image</a>
+</section>
+
+<section>
+  <h2>2. Find who leaked it</h2>
+  <p><label>Shrink to <input id="width" type="number" value="480" min="64"> px</label>
+     <label>JPEG quality <input id="quality" type="number" value="40" min="1" max="95"></label>
+     <button id="leak">Simulate a leak of the marked image</button></p>
+  <label>or upload a leaked image <input id="leakFile" type="file" accept="image/*"></label>
+  <p>Phone photos work too: upload and press Detect. Only if nothing is found, click the page's 4 corners (top-left, then clockwise). The original size is optional:
+     <label>width <input id="ow" type="number"></label><label>height <input id="oh" type="number"></label>
+     <button id="reset">Clear corners</button> <span id="picked">0 corners</span></p>
+  <p>For close-ups of part of a question, also give the original:
+     <label>unmarked question <input id="origImg" type="file" accept="image/*"></label>
+     <label>issued to IDs <input id="from" type="number" value="1" min="0"> to <input id="to" type="number" value="500" min="0"></label>
+     (plus the Student ID above)</p>
+  <div class="shot">
+    <img id="leaked" alt="Leaked copy to check" hidden>
+    <svg id="boxLayer" preserveAspectRatio="none" aria-hidden="true"><polygon id="box"/></svg>
+  </div>
+  <button id="detect">Detect</button>
+  <output id="detectOut" aria-live="polite"></output>
+</section>
+
+<section>
+  <h2>3. Text</h2>
+  <label for="original">Question</label>
+  <textarea id="original">Question 1: calculate the value, choose one option, determine the limit and begin the proof. Question 2: calculate the area, choose the graph, determine the root and begin with a diagram. Question 3: calculate the sum, choose a method, determine the sign and begin at zero. Question 4: calculate the mean, choose a sample, determine the spread and begin a table. Question 5: calculate the cost, choose the shortest path, determine its length and begin at node A. Question 6: calculate the rank, choose a basis, determine the nullity and begin with row one.</textarea>
+  <label><input id="wording" type="checkbox" checked> also vary wording</label>
+  <button id="markText">Add watermark</button>
+  <button id="copy">Copy marked text</button>
+  <p><label for="leakText">Leaked text (paste or retype)</label></p>
+  <textarea id="leakText"></textarea>
+  <label>If retyped, search student IDs <input id="first" type="number" value="4000"> to <input id="last" type="number" value="4500"></label>
+  <button id="detectText">Detect</button>
+  <button id="strip">Simulate retyping</button>
+  <output id="textOut" aria-live="polite"></output>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+let source = null, corners = [];
+
+async function post(path, body, out) {
+  out.textContent = "Working…";
+  try {
+    const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error);
+    out.textContent = "";
+    return data;
+  } catch (e) { out.textContent = "Error: " + e.message; throw e; }
+}
+const ids = () => ({student: +$("student").value, exam: +$("exam").value});
+const readFile = file => new Promise(done => { const f = new FileReader(); f.onload = () => done(f.result); f.readAsDataURL(file); });
+const show = (img, url) => { img.src = url; img.hidden = false; };
+const drawBox = points => {
+  if (points) $("boxLayer").setAttribute("viewBox", `0 0 ${$("leaked").naturalWidth} ${$("leaked").naturalHeight}`);
+  $("box").setAttribute("points", points ? points.join(" ") : "");
+};
+const resetCorners = () => { corners = []; $("picked").textContent = "0 corners"; drawBox(null); };
+function verdict(r) {
+  if (r.status === "found") return `Leaked by student ${r.student} (exam ${r.exam})` + (r.method ? ` — via ${r.method}` : "");
+  if (r.status === "conflict") return "The two marks disagree — naming nobody.";
+  if (r.status === "not_enough_text") return `Not enough text: ${r.choices} usable words, need ${r.needed}.`;
+  return "No mark found.";
+}
+
+$("src").onchange = async e => { source = await readFile(e.target.files[0]); show($("marked"), source); $("download").hidden = true; };
+$("sample").onclick = () => {
+  const c = document.createElement("canvas"); c.width = 1280; c.height = 900;
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = "#000"; g.font = "26px sans-serif";
+  ["Data Structures — Mid-term", "",
+   "1. Prove that a binary tree with n nodes has n + 1 empty child links.",
+   "2. Determine the worst-case running time of quicksort and justify it.",
+   "3. Draw the heap after inserting 14, 3, 22, 8 and 1 in that order.",
+   "4. Compare breadth-first and depth-first search on a sparse graph.",
+   "5. Calculate the load factor of a table with 97 slots and 61 keys."]
+   .forEach((line, i) => g.fillText(line, 70, 90 + i * 70));
+  source = c.toDataURL("image/png"); show($("marked"), source); $("download").hidden = true;
+};
+$("mark").onclick = async () => {
+  if (!source) return $("markOut").textContent = "Choose an image or use the sample first.";
+  const r = await post("/embed-image", {image: source, ...ids()}, $("markOut"));
+  show($("marked"), r.image); $("download").href = r.image; $("download").hidden = false;
+  $("marked").decode().then(() => { $("ow").value = $("marked").naturalWidth; $("oh").value = $("marked").naturalHeight; });
+};
+$("leak").onclick = async () => {
+  if ($("download").hidden) return $("detectOut").textContent = "Add a watermark in step 1 first.";
+  const r = await post("/leak", {image: $("marked").src, width: +$("width").value, quality: +$("quality").value}, $("detectOut"));
+  resetCorners(); show($("leaked"), r.image);
+};
+$("leakFile").onchange = async e => { resetCorners(); $("ow").value = $("oh").value = ""; show($("leaked"), await readFile(e.target.files[0])); $("detectOut").textContent = ""; };
+$("leaked").onclick = e => {
+  if (corners.length === 4) return;
+  const img = e.target, k = img.naturalWidth / img.clientWidth;
+  corners.push([e.offsetX * k, e.offsetY * k]);
+  $("picked").textContent = corners.length + " corners";
+};
+$("reset").onclick = resetCorners;
+$("detect").onclick = async () => {
+  if ($("leaked").hidden) return $("detectOut").textContent = "Nothing to check yet.";
+  const body = {image: $("leaked").src};
+  if (corners.length) {
+    if (corners.length !== 4) return $("detectOut").textContent = "Click all 4 corners, or press Clear corners.";
+    body.corners = corners;
+    if ($("ow").value && $("oh").value) body.size = [+$("ow").value, +$("oh").value];
+  }
+  drawBox(null);
+  const original = $("origImg").files[0];
+  if (original) Object.assign(body, {original: await readFile(original), first: +$("from").value, last: +$("to").value, ...ids()});
+  const r = await post("/detect-image", body, $("detectOut"));
+  drawBox(r.box);
+  const read = r.marks?.compared ? [`matched against the original (score ${r.marks.compared})`]
+    : Object.entries(r.marks || {}).map(([k, v]) => `${k === "dots" ? "dot grid" : "invisible mark"}: ${v ? "student " + v[0] : "nothing"}`);
+  $("detectOut").textContent = verdict(r) + "\n" + read.join(" | ");
+};
+$("markText").onclick = async () => {
+  const r = await post("/embed-text", {text: $("original").value, wording: $("wording").checked, ...ids()}, $("textOut"));
+  $("leakText").value = r.text;
+};
+$("copy").onclick = () => navigator.clipboard.writeText($("leakText").value);
+$("strip").onclick = () => $("leakText").value = $("leakText").value.replace(/[​‌⁠]/g, "");
+$("detectText").onclick = async () => {
+  const r = await post("/detect-text", {text: $("leakText").value, original: $("original").value,
+    exam: +$("exam").value, first: +$("first").value, last: +$("last").value}, $("textOut"));
+  $("textOut").textContent = verdict(r);
+};
+</script>
+</html>

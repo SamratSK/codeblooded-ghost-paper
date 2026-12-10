@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Paper</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* Temp screens on the LabLink design system. Sample data; only "Approve" reacts. */
+* { box-sizing:border-box; margin:0 }
+body { background:var(--bg-page); color:var(--ink-900); font:400 var(--text-body)/1.6 var(--font-ui); -webkit-font-smoothing:antialiased }
+h1,h2,h3 { font-family:var(--font-display); font-weight:400; font-synthesis:none; letter-spacing:-.01em; line-height:1.1; text-wrap:balance }
+h1 { font-size:var(--text-hero) } h2 { font-size:var(--text-h2) } h3 { font-size:var(--text-h3); line-height:1.2 }
+a { color:inherit; text-decoration:none }
+:focus-visible { outline:none; box-shadow:var(--focus-ring) }
+.skip { position:absolute; left:-999px } .skip:focus { left:16px; top:8px; z-index:9; background:#fff; padding:8px 12px; border-radius:var(--radius-sm) }
+.wrap { width:min(1120px,100% - 32px); margin:0 auto }
+.muted { color:var(--ink-600) } .small { font-size:var(--text-small) }
+.mono { font-family:var(--font-mono); font-weight:500; font-size:var(--text-small) }
+svg.i { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none }
+
+.bar-top { position:sticky; top:0; z-index:5; background:var(--bg-page); border-bottom:1px solid var(--line) }
+nav { height:72px; display:flex; align-items:center; gap:24px }
+.brand { display:flex; align-items:center; gap:8px; font:400 1.25rem var(--font-display) }
+.mark { width:28px; height:28px; border-radius:var(--radius-xs); background:var(--yellow); display:grid; place-items:center } .mark svg { width:18px; height:18px }
+.tabs { display:flex; gap:4px; margin-left:16px }
+.tabs a { min-height:44px; display:flex; align-items:center; padding:0 16px; border-radius:var(--radius-pill); font-weight:600; font-size:var(--text-small); color:var(--ink-600) }
+.tabs a:hover { background:var(--bg-subtle) } .tabs a[aria-current] { background:var(--bg-subtle); color:var(--ink-900) }
+.clock { margin-left:auto }
+
+.btn { font:600 var(--text-body)/1 var(--font-ui); border:0; cursor:pointer; border-radius:var(--radius-pill); padding:14px 22px; min-height:48px; display:inline-flex; gap:8px; align-items:center; justify-content:center; transition:transform var(--dur-fast) var(--ease-spring),background-color var(--dur-fast) var(--ease-colour) }
+.btn:hover { transform:translateY(-1px) } .btn:active { transform:scale(.97) }
+.primary { background:var(--ink-900); color:#fff } .yellow { background:var(--yellow); color:var(--ink-900) }
+.soft { background:var(--bg-subtle); color:var(--ink-900) } .soft:hover { background:var(--bg-subtle-hover) }
+.btn[disabled] { background:var(--bg-muted); color:var(--ink-600); cursor:default; transform:none }
+
+.chip { display:inline-flex; align-items:center; gap:6px; font:600 var(--text-small)/1 var(--font-ui); padding:7px 12px 7px 10px; border-radius:var(--radius-pill); background:var(--bg-subtle); white-space:nowrap }
+.chip::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--ink-400) }
+.chip.plain::before { display:none } .chip.plain { padding-left:12px }
+.green { background:var(--green-tint); color:var(--green-ink) } .green::before { background:var(--green) }
+.held { background:var(--yellow-tint); color:var(--yellow-ink) } .held::before { background:var(--yellow) }
+.orange { background:var(--orange-tint); color:var(--orange-ink) } .orange::before { background:var(--orange) }
+.red { background:var(--red-tint); color:var(--red-ink) } .red::before { background:var(--red) }
+.violet { background:var(--violet-tint); color:var(--violet-ink) } .violet::before { background:var(--violet) }
+.ai { background:var(--blue-tint); color:var(--blue-ink) }
+
+.card { background:#fff; border-radius:var(--radius-lg); box-shadow:var(--shadow-card); padding:var(--space-6) }
+.between { display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); flex-wrap:wrap }
+.screen { display:none } .screen.on { display:block }
+
+/* landing */
+.hero { text-align:center; padding:var(--space-16) 0 var(--space-12) }
+.hero h1 { max-width:18ch; margin:0 auto }
+.hero p.lead { color:var(--ink-600); font-size:1.125rem; max-width:36rem; margin:var(--space-6) auto var(--space-8) }
+.row { display:flex; gap:var(--space-3); justify-content:center; flex-wrap:wrap }
+.three { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--space-4); padding-bottom:var(--space-4) }
+.appicon { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; margin-bottom:var(--space-4) }
+.violet-i { background:var(--violet-tint); color:var(--violet-ink) } .yellow-i { background:var(--yellow-tint); color:var(--yellow-ink) } .green-i { background:var(--green-tint); color:var(--green-ink) }
+.three p { color:var(--ink-600); margin-top:var(--space-2) }
+.sample { margin-bottom:var(--space-16) }
+.opts { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-2); margin-top:var(--space-4); padding:0; list-style:none }
+.opts li { background:var(--bg-subtle); border-radius:var(--radius-md); padding:var(--space-3) var(--space-4) }
+
+/* app screens */
+.title { padding:var(--space-8) 0 var(--space-6) }
+.title .chips { display:flex; gap:var(--space-2); flex-wrap:wrap; margin-top:var(--space-3) }
+.cols { display:grid; grid-template-columns:7fr 5fr; gap:var(--space-8); align-items:start; padding-bottom:var(--space-16) }
+.steps { display:flex; gap:6px; margin:var(--space-4) 0 var(--space-3) }
+.steps span { flex:1; height:8px; border-radius:var(--radius-pill); background:var(--bg-subtle); transition:background-color var(--dur-base) var(--ease-colour) }
+.steps span.g { background:var(--green) } .steps span.y { background:var(--yellow) }
+.task { display:flex; align-items:center; gap:var(--space-4); padding:var(--space-4); border-radius:var(--radius-md); background:var(--bg-subtle) }
+.task div { flex:1 } .task b { display:block; font-weight:600 } .task small { color:var(--ink-600); font-size:var(--text-small) }
+.arrow { text-align:center; color:var(--ink-400); line-height:1.8 }
+.list { list-style:none; padding:0; margin-top:var(--space-3) }
+.list li { display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); min-height:52px; border-bottom:1px solid var(--line) }
+.list li:last-child { border:0 }
+textarea { width:100%; min-height:220px; border:0; border-radius:var(--radius-md); background:var(--bg-subtle); padding:var(--space-4); font:500 var(--text-small)/1.8 var(--font-ui); color:var(--ink-900); resize:vertical; margin:var(--space-3) 0 var(--space-4) }
+.score { display:grid; grid-template-columns:170px 1fr 64px; gap:var(--space-3); align-items:center; font-size:var(--text-small); margin-top:var(--space-3) }
+.score b { text-align:right; font-family:var(--font-mono); font-weight:500 }
+.meter { height:10px; border-radius:var(--radius-pill); background:var(--bg-subtle); overflow:hidden }
+.meter i { display:block; height:100%; border-radius:inherit; background:var(--violet) }
+.meter i.o { background:var(--orange) }
+.pop { animation:pop var(--dur-panel) var(--ease-spring) }
+@keyframes pop { from { transform:scale(.9) } }
+
+@media (max-width:860px) { .cols,.three { grid-template-columns:1fr } .clock { display:none } nav { gap:8px } .tabs { margin-left:auto } .brand span.name { display:none } .opts { grid-template-columns:1fr } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v5h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></symbol>
+</svg>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bar-top"><nav class="wrap">
+  <a class="brand" href="#home"><span class="mark"><svg class="i"><use href="#file"/></svg></span><span class="name">Ghost Paper</span></a>
+  <div class="tabs"><a href="#home">Overview</a><a href="#release">Release</a><a href="#trace">Trace a leak</a></div>
+  <span class="clock chip held">Opens in <span class="mono">00:04:12</span></span>
+</nav></div>
+
+<main id="main">
+<section class="screen" id="home">
+  <div class="wrap hero">
+    <h1>Secure, fair and traceable exam papers</h1>
+    <p class="lead">Every centre gets its own paper. It opens only when the exam starts and three trustees approve, and a leak can be traced to its source.</p>
+    <div class="row"><a class="btn primary" href="#release">Run the exam <svg class="i"><use href="#arrow"/></svg></a><a class="btn soft" href="#trace">Trace a leak</a></div>
+  </div>
+  <div class="wrap">
+    <div class="three">
+      <article class="card"><span class="appicon violet-i"><svg class="i"><use href="#scale"/></svg></span><h3>Fair papers</h3><p>Equal difficulty for every centre, with at most 6 questions from any one setter.</p></article>
+      <article class="card"><span class="appicon yellow-i"><svg class="i"><use href="#lock"/></svg></span><h3>Controlled release</h3><p>A time key and 3 of 5 trustees. Offline centres receive the code by SMS.</p></article>
+      <article class="card"><span class="appicon green-i"><svg class="i"><use href="#search"/></svg></span><h3>Leak attribution</h3><p>Identifies the papers that explain a leak, and reports when evidence is insufficient.</p></article>
+    </div>
+    <article class="card sample">
+      <div class="between"><h3>One question, many orders</h3><span class="chip plain ai">AI-written sample</span></div>
+      <p style="margin-top:var(--space-3)">Which hormone from the posterior pituitary promotes water reabsorption in the kidneys?</p>
+      <ul class="opts"><li>A. Thyrotropin</li><li>B. Antidiuretic hormone</li><li>C. Oxytocin</li><li>D. Prolactin</li></ul>
+      <p class="muted small" style="margin-top:var(--space-3)">Each paper shuffles the options differently, which helps point a leak to its source.</p>
+    </article>
+  </div>
+</section>
+
+<section class="screen wrap" id="release">
+  <div class="title"><div class="between"><h2>Release at 10:00</h2><button class="btn primary" id="approve">Approve as trustee 3</button></div>
+    <div class="chips"><span class="chip held" id="state">Held until 3 approve</span><span class="chip plain">500 centres</span><span class="chip violet">Assignments fixed on chain</span></div></div>
+  <div class="cols">
+    <article class="card">
+      <div class="between"><h3>What opens the paper</h3><span class="muted small" id="count" aria-live="polite">2 of 3 approvals</span></div>
+      <div class="steps" aria-hidden="true"><span class="g"></span><span class="g"></span><span class="y" id="seg"></span></div>
+      <div class="task"><span class="chip held">Held</span><div><b>Time key</b><small>Does not exist before 10:00</small></div></div>
+      <div class="arrow" aria-hidden="true">↓</div>
+      <div class="task"><span class="chip held" id="tchip">Waiting</span><div><b>Three trustees</b><small id="tnote">Trustees 1 and 2 have approved</small></div></div>
+      <div class="arrow" aria-hidden="true">↓</div>
+      <div class="task"><span class="chip">Next</span><div><b>Release code, 130 bytes</b><small>Sent by SMS, voice or QR</small></div></div>
+      <div class="arrow" aria-hidden="true">↓</div>
+      <div class="task"><span class="chip">Next</span><div><b>Centre card</b><small>Opens only this centre’s paper</small></div></div>
+    </article>
+    <div>
+      <h3>Centres</h3>
+      <ul class="list">
+        <li><span><span class="mono">0007</span> online</span><span class="chip green">Ready</span></li>
+        <li><span><span class="mono">0042</span> offline</span><span class="chip green">Ready for SMS</span></li>
+        <li><span><span class="mono">0113</span> online</span><span class="chip green">Ready</span></li>
+        <li><span><span class="mono">0218</span> offline</span><span class="chip red">Send courier</span></li>
+        <li><span><span class="mono">0486</span> online</span><span class="chip orange">6 of 8 papers</span></li>
+      </ul>
+      <p class="muted small" style="margin-top:var(--space-4)">A centre missing papers cannot open the exam, so it is flagged before 10:00.</p>
+    </div>
+  </div>
+</section>
+
+<section class="screen wrap" id="trace">
+  <div class="title"><h2>Trace a leak</h2><p class="muted" style="margin-top:var(--space-2)">Paste what is circulating. We look for the papers that explain it.</p></div>
+  <div class="cols" style="grid-template-columns:5fr 7fr">
+    <div>
+      <h3>Leaked text</h3>
+      <textarea aria-label="Leaked text">1. Which hormone from the posterior pituitary promotes water reabsorption?
+2. At constant volume, heat supplied equals the change in what?
+3. A person has a GFR of 120 mL per minute...
+(33 more)</textarea>
+      <div class="row" style="justify-content:flex-start"><button class="btn primary">Trace it</button><button class="btn soft">Upload a photo</button></div>
+    </div>
+    <article class="card">
+      <div class="between"><h3>Why centre <span class="mono" style="font-size:1.1rem">0007</span></h3><span class="chip violet">Strong evidence</span></div>
+      <p class="muted small" style="margin-top:var(--space-2)">One paper explains most of the leak, far beyond luck.</p>
+      <div class="score"><span>Questions on its paper</span><div class="meter"><i style="width:83%"></i></div><b>30/36</b></div>
+      <div class="score"><span>Same option order</span><div class="meter"><i style="width:100%"></i></div><b>30/30</b></div>
+      <div class="score"><span>Left unexplained</span><div class="meter"><i class="o" style="width:17%"></i></div><b>6/36</b></div>
+      <div class="task" style="margin-top:var(--space-4);background:var(--orange-tint)"><span class="chip orange">Check</span><div><b>6 questions may come from a second source</b><small>Too few to name one.</small></div></div>
+      <p class="muted small" style="margin-top:var(--space-4)">This points to a centre, never a person. Staff decide what happens next.</p>
+    </article>
+  </div>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+function route() {
+  const id = ["home", "release", "trace"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+  document.querySelectorAll(".tabs a").forEach(a => a.hash === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  scrollTo(0, 0);
+}
+$("approve").addEventListener("click", () => {
+  $("approve").disabled = true; $("approve").textContent = "You approved";
+  $("seg").className = "g"; $("count").textContent = "3 of 3 approvals";
+  $("tchip").className = "chip green pop"; $("tchip").textContent = "Done";
+  $("tnote").textContent = "Trustees 1, 2 and 3 have approved";
+  $("state").textContent = "Waiting for the clock";
+});
+addEventListener("hashchange", route); route();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# environments and caches
+.venv/
+__pycache__/
+
+# secrets and local keys
+.demo-key
+drand/state/
+
+# built or downloaded, see drand/build.py
+drand/bin/
+drand/download/
+
+# generation scratch, editor and tool files
+papers/data/raw/
+.impeccable/
+run/
+watermark/PLAN.md
