@@ -17,6 +17,10 @@ from .service import ForensicsService
 router = APIRouter(prefix="/forensics", tags=["forensics"])
 _service_instance: ForensicsService | None = None
 _repo_root = Path(__file__).resolve().parents[2]
+_UI_FONT_NAMES = frozenset({
+    "cal-sans-400.woff2", "figtree-400.woff2", "figtree-500.woff2",
+    "figtree-600.woff2", "figtree-700.woff2", "jetbrains-mono-500.woff2",
+})
 
 
 def configure_forensics_service(service: ForensicsService) -> None:
@@ -67,6 +71,15 @@ def index_bank(payload: IndexRequest):
 def search_ui():
     """Serve the local evidence-search workbench."""
     return FileResponse(_repo_root / "app" / "mockup" / "index.html")
+
+
+@router.get("/ui/fonts/{font_name}", include_in_schema=False)
+def search_ui_font(font_name: str):
+    """Serve the UI's self-hosted LabLink design-system fonts."""
+    if font_name not in _UI_FONT_NAMES:
+        raise HTTPException(status_code=404, detail="font not found")
+    return FileResponse(_repo_root / "app" / "mockup" / "fonts" / font_name,
+                        media_type="font/woff2")
 
 
 @router.get("/sample-handwritten.png", include_in_schema=False)

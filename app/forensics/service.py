@@ -104,10 +104,14 @@ class ForensicsService:
             reports.append({"question_id": row["question_id"], "probability": probability,
                             "retrieval_score": row["retrieval_score"],
                             "reranker_score": row["logit"],
+                            "match_score": row["match_score"],
                             "numeric_consistency": row["numeric_consistency"], "triage": triage,
                             "question_text": row["question"].get("text", ""),
                             "channel_ranks": row["channel_ranks"],
-                            "features": {key: row[key] for key in ("cross_encoder_score", "maxsim", "mean_cosine", "tfidf_cosine", "numeric_contradiction")}})
+                            "features": {key: row[key] for key in (
+                                "cross_encoder_score", "cross_encoder_probability", "maxsim", "mean_cosine",
+                                "tfidf_cosine", "text_similarity", "retrieval_relative", "match_score",
+                                "numeric_consistency", "numeric_contradiction")}})
         verified = next((row["question_id"] for row in reports if row["triage"] == "verified"), None)
         elapsed = (time.perf_counter() - started) * 1000
         self.timings_ms = {"retrieval": round((retrieved_at - started) * 1000, 3),

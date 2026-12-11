@@ -51,6 +51,13 @@ soft candidate probabilities—not forced best guesses—to paper/setter attribu
 search or model API is used. Model loading is local-cache-only; install/cache model files before
 running on an air-gapped host.
 
+Reranking combines stopword-aware synonym matching with RapidFuzz token similarity (and a
+standard-library fallback), retrieval agreement, semantic model scores when locally available,
+and typed number/formula consistency. Decimal and fractional spellings are canonicalized before
+comparison, so values such as `4`, `4.0`, and `4.00` do not incur a mismatch. Contradictory values
+and units reduce the match score. Displayed probabilities come from a bounded bootstrap fit on
+synthetic examples; they are useful for triage, not examiner-validated real-world probabilities.
+
 Install optional model/API support and start FastAPI (the module exposes an `APIRouter`):
 
 ```powershell

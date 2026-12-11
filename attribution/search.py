@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import asdict, dataclass
+from decimal import Decimal, InvalidOperation
 from difflib import SequenceMatcher
 import json
 import math
@@ -26,11 +27,23 @@ SYNONYMS = {
     "eigenvalues": "characteristic_root", "characteristic_root": "characteristic_root",
     "enzyme": "biocatalyst", "enzymes": "biocatalyst", "biocatalyst": "biocatalyst",
     "calculate": "find", "determine": "find", "obtain": "find", "approximately": "approx",
+    "collide": "impact", "collides": "impact", "collision": "impact", "hit": "impact",
+    "hits": "impact", "rebound": "reverse", "rebounds": "reverse", "backwards": "reverse",
+    "backward": "reverse", "stationary": "rest", "resting": "rest",
 }
 
 
 def _tokens(text: str) -> list[str]:
-    return [SYNONYMS.get(t.lower(), t.lower()) for t in TOKEN_RE.findall(text)]
+    tokens = []
+    for value in TOKEN_RE.findall(text):
+        token = value.lower()
+        if re.fullmatch(r"\d+(?:\.\d+)?(?:e[+-]?\d+)?", token, re.I):
+            try:
+                token = format(Decimal(token).normalize(), "f")
+            except InvalidOperation:
+                pass
+        tokens.append(SYNONYMS.get(token, token))
+    return tokens
 
 
 def _anchors(text: str) -> set[str]:

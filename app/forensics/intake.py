@@ -1,8 +1,11 @@
 """Evidence hashing, custody metadata, fragment splitting, and typed anchors."""
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
+from fractions import Fraction
 import hashlib
 import json
 import os
@@ -13,23 +16,56 @@ import uuid
 from pathlib import Path
 
 
-NUMBER_RE = re.compile(r"(?<![\w.])(?:\d+(?:\.\d+)?(?:e[+-]?\d+)?|\d+/\d+)(?![\w.])", re.I)
+NUMBER_RE = re.compile(r"(?<![\w.^])(?:[-+]?\d+/\d+|[-+]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?)(?![\w.])", re.I)
 POWER_RE = re.compile(r"\b[a-z][a-z0-9]*\s*\^\s*-?\d+", re.I)
-FORMULA_RE = re.compile(r"\b(?:sin|cos|tan|log|ln)\s*\([^)]*\)|\b[a-z][\w]*\s*(?:=|[+*/-])\s*[-+\w.^*/()]+", re.I)
+FORMULA_RE = re.compile(r"\b(?:sin|cos|tan|log|ln)\s*\([^)]*\)|\b[a-z][\w]*(?:\s*\^\s*-?\d+)?\s*(?:=|[+*/-])\s*[-+\w.^*/()]+", re.I)
 UNIT_RE = re.compile(r"\b(?:m/s(?:\^?\d+)?|kg/m\^?\d+|mol/L|kJ/mol|J\s*s|N\s*m|Pa|Hz|V|Ω|μF|pH)\b", re.I)
 INEQUALITY_RE = re.compile(r"(?:<=|>=|!=|<|>)\s*-?\d+(?:\.\d+)?")
 PREFIX_RE = re.compile(r"^\s*(?:(?:Q(?:uestion)?\s*)?\d{1,3}\s*[).:\-]|[-*•]\s*)", re.I)
 
 
+def canonical_number(value: str) -> str:
+    """Normalize decimal spellings so 4, 4.0 and 4.00 compare as the same value."""
+    try:
+        if "/" in value:
+            rational = Fraction(value)
+        else:
+            rational = Fraction(Decimal(value.replace(",", "")))
+        denominator = rational.denominator
+        remainder = denominator
+        for factor in (2, 5):
+            while remainder % factor == 0:
+                remainder //= factor
+        if remainder == 1:
+            decimal = Decimal(rational.numerator) / Decimal(denominator)
+            return format(decimal.normalize(), "f") if decimal else "0"
+        return f"{rational.numerator}/{rational.denominator}"
+    except (ValueError, ZeroDivisionError, InvalidOperation):
+        return value.casefold()
+
+
+def _canonical_formula(value: str) -> str:
+    compact = re.sub(r"\s+", "", value.casefold()).replace("**", "^")
+    return NUMBER_RE.sub(lambda match: canonical_number(match.group()), compact)
+
+
+def extract_typed_token_counts(text: str) -> dict[str, Counter[str]]:
+    """Extract canonical number, formula and unit counts for scoring comparisons."""
+    formula_text = UNIT_RE.sub(" ", text)
+    formulas = [_canonical_formula(value) for value in FORMULA_RE.findall(formula_text)]
+    formulas.extend(_canonical_formula(value) for value in POWER_RE.findall(formula_text))
+    formulas.extend(_canonical_formula(value) for value in INEQUALITY_RE.findall(formula_text))
+    units = [re.sub(r"\s+", "", value.casefold()).replace("²", "^2")
+             for value in UNIT_RE.findall(text)]
+    numbers = [canonical_number(value) for value in NUMBER_RE.findall(text)]
+    return {"numbers": Counter(numbers), "formulas": Counter(formulas), "units": Counter(units)}
+
+
 def extract_typed_tokens(text: str) -> dict[str, list[str]]:
-    """Extract typed numeric/algebraic anchors without normalizing the evidence."""
-    formulas = {re.sub(r"\s+", "", value.lower()) for value in FORMULA_RE.findall(text)}
-    formulas.update(re.sub(r"\s+", "", value.lower()) for value in POWER_RE.findall(text))
-    formulas.update(re.sub(r"\s+", "", value.lower()) for value in INEQUALITY_RE.findall(text))
+    """Extract canonical numeric/algebraic anchors while preserving source text elsewhere."""
+    counts = extract_typed_token_counts(text)
     return {
-        "numbers": sorted({value.lower() for value in NUMBER_RE.findall(text)}),
-        "formulas": sorted(formulas),
-        "units": sorted({re.sub(r"\s+", "", value.lower()) for value in UNIT_RE.findall(text)}),
+        kind: sorted(values) for kind, values in counts.items()
     }
 
 
